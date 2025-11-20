@@ -25,6 +25,7 @@ export type CartItem = {
 export type Order = {
   id: string;
   user_id: string;
+  user_email?: string;
   total_price: number;
   status: 'pending' | 'processing' | 'shipped' | 'delivered';
   shipping_address: string;

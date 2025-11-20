@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
-import type { Order, UserProfile } from '@/lib/types';
+import type { Order } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
 const statusVariant: {
@@ -58,27 +58,9 @@ export default function DashboardOrdersPage() {
     );
   }, [firestore]);
 
-  const { data: orders, isLoading: ordersLoading } =
+  const { data: orders, isLoading } =
     useCollection<Order>(ordersQuery);
 
-  const usersCollectionRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'users');
-  }, [firestore]);
-
-  const { data: users, isLoading: usersLoading } =
-    useCollection<UserProfile>(usersCollectionRef);
-
-  const isLoading = ordersLoading || usersLoading;
-
-  const userMap = useMemo(() => {
-    if (!users) return {};
-    return users.reduce((acc, user) => {
-      acc[user.id] = user;
-      return acc;
-    }, {} as { [key: string]: UserProfile });
-  }, [users]);
-  
   const handleStatusUpdate = async (order: Order, newStatus: Order['status']) => {
     const orderRef = doc(firestore, `users/${order.user_id}/orders`, order.id);
     try {
@@ -123,7 +105,7 @@ export default function DashboardOrdersPage() {
               {orders.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-mono text-xs font-medium">{order.id}</TableCell>
-                   <TableCell>{userMap[order.user_id]?.email || order.user_id}</TableCell>
+                   <TableCell>{order.user_email || order.user_id}</TableCell>
                   <TableCell>
                     {order.created_at
                       ? new Date(

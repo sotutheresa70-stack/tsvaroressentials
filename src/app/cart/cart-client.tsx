@@ -41,7 +41,7 @@ export function CartClient() {
   const total = subtotal + shipping;
 
   const handlePlaceOrder = () => {
-    if (!user) {
+    if (!user || !user.email) {
         toast({
             variant: "destructive",
             title: "Not Logged In",
@@ -60,7 +60,7 @@ export function CartClient() {
 
     startTransition(async () => {
       try {
-        await placeOrder(cart, total, user.uid, shippingAddress);
+        await placeOrder(cart, total, user.uid, user.email!, shippingAddress);
         // Redirect happens in the server action, cart clearing is also done there.
       } catch (error) {
         console.error("Failed to place order:", error);

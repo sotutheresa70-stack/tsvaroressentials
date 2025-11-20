@@ -16,7 +16,7 @@ interface CartItemData {
   product_id: string;
 }
 
-export async function placeOrder(cartItems: CartItem[], total: number, userId: string, shippingAddress: any) {
+export async function placeOrder(cartItems: CartItem[], total: number, userId: string, userEmail: string, shippingAddress: any) {
   if (!userId) {
     throw new Error('User is not authenticated.');
   }
@@ -33,6 +33,7 @@ export async function placeOrder(cartItems: CartItem[], total: number, userId: s
   // 1. Create the order document
   batch.set(orderRef, {
     user_id: userId,
+    user_email: userEmail,
     total_price: total,
     status: 'pending',
     shipping_address: `${shippingAddress.address}, ${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.zip}`,
