@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, deleteDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,7 +36,10 @@ export default function DashboardProductsPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const productsCollectionRef = collection(firestore, 'products');
+  const productsCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'products');
+  }, [firestore]);
   const { data: products, isLoading } = useCollection<Product>(productsCollectionRef);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -109,8 +113,8 @@ export default function DashboardProductsPage() {
                   <TableCell>
                      <div className="relative h-12 w-12 rounded-md overflow-hidden">
                        <Image
-                        src={product.images[0]?.url || ''}
-                        alt={product.images[0]?.alt || product.name}
+                        src={(product.images && product.images[0]?.url) || ''}
+                        alt={(product.images && product.images[0]?.alt) || product.name}
                         fill
                         className="object-cover"
                       />
