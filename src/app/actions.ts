@@ -1,33 +1,65 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { getAuth } from 'firebase/auth';
+import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { getSdks } from '@/firebase'; // Using admin-like SDK access on the server
+import { initializeApp, getApps } from 'firebase/app';
+import { firebaseConfig } from '@/firebase/config';
 
 interface CartItemData {
   id: string;
   name: string;
   quantity: number;
   price: number;
+  productId: string;
 }
 
-export async function placeOrder(cartItems: CartItemData[], total: number) {
-  // In a real application, you would:
-  // 1. Verify the user's authentication status.
-  // 2. Validate the cart items and total against database records to prevent tampering.
-  // 3. Create an order and order items in your database (e.g., Supabase).
-  // 4. Process payment with a payment gateway (e.g., Stripe).
-  // 5. If payment is successful, send a confirmation email (e.g., using Resend).
-  // 6. Handle any potential errors during the process.
+export async function placeOrder(cartItems: CartItemData[], total: number, userId: string, shippingAddress: any) {
+  if (!userId) {
+    throw new Error('User is not authenticated.');
+  }
 
-  console.log('Placing order for:', cartItems);
-  console.log('Total:', total);
+  // HACK: Server Actions are executed in a separate context.
+  // We need to initialize the app here to get the Firestore instance.
+  const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+  const { firestore } = getSdks(app);
+
+  const orderRef = doc(collection(firestore, `users/${userId}/orders`));
+
+  const batch = writeBatch(firestore);
+
+  // 1. Create the order document
+  batch.set(orderRef, {
+    userId: userId,
+    totalPrice: total,
+    status: 'pending',
+    shippingAddress: `${shippingAddress.address}, ${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.zip}`,
+    createdAt: serverTimestamp(),
+  });
+
+  // 2. Create order items from cart items
+  cartItems.forEach(item => {
+    const orderItemRef = doc(collection(firestore, `users/${userId}/orders/${orderRef.id}/items`));
+    batch.set(orderItemRef, {
+      orderId: orderRef.id,
+      productId: item.productId,
+      quantity: item.quantity,
+      priceAtPurchase: item.price,
+      productName: item.name // Denormalize for easier display
+    });
+  });
+
+  // 3. Clear the cart
+  cartItems.forEach(item => {
+    const cartItemRef = doc(firestore, `users/${userId}/cart`, item.id);
+    batch.delete(cartItemRef);
+  });
   
-  // Simulate order processing
-  await new Promise(resolve => setTimeout(resolve, 1500));
+  // 4. Commit the batch
+  await batch.commit();
 
-  console.log('Order placed successfully.');
+  console.log(`Order ${orderRef.id} placed successfully for user ${userId}.`);
   
-  // The cart would be cleared on the client-side after successful redirection.
-  // We are redirecting to a success page.
-
   redirect('/order/success');
 }

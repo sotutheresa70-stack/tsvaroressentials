@@ -10,16 +10,28 @@ import { Minus, Plus, Trash2, ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { placeOrder } from '@/app/actions';
-import { useTransition } from 'react';
+import { useTransition, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import type { CartItem } from '@/lib/types';
 import { useUser } from '@/firebase';
 
 export function CartClient() {
-  const { cart, updateQuantity, removeFromCart, clearCart, isLoading } = useCart();
+  const { cart, updateQuantity, removeFromCart, isLoading } = useCart();
   const { user } = useUser();
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  
+  const [shippingAddress, setShippingAddress] = useState({
+    address: '',
+    city: '',
+    state: '',
+    zip: '',
+  });
+
+  const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { id, value } = e.target;
+    setShippingAddress(prev => ({...prev, [id]: value}));
+  }
 
   const subtotal = cart.reduce((sum, item) => {
      const price = item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price;
@@ -29,16 +41,42 @@ export function CartClient() {
   const total = subtotal + shipping;
 
   const handlePlaceOrder = () => {
+    if (!user) {
+        toast({
+            variant: "destructive",
+            title: "Not Logged In",
+            description: "You must be logged in to place an order.",
+        });
+        return;
+    }
+     if (!shippingAddress.address || !shippingAddress.city || !shippingAddress.state || !shippingAddress.zip) {
+      toast({
+        variant: "destructive",
+        title: "Missing Address",
+        description: "Please fill out all shipping address fields.",
+      });
+      return;
+    }
+
     startTransition(async () => {
       const cartData = cart.map((item: CartItem) => ({
         id: item.id,
+        productId: item.product.id,
         name: item.product.name,
         quantity: item.quantity,
         price: item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price
       }));
-      await placeOrder(cartData, total);
-      if (user) {
-        clearCart(user.uid);
+
+      try {
+        await placeOrder(cartData, total, user.uid, shippingAddress);
+        // Redirect happens in the server action, cart clearing is also done there.
+      } catch (error) {
+        console.error("Failed to place order:", error);
+        toast({
+            variant: "destructive",
+            title: "Order Failed",
+            description: "There was a problem placing your order. Please try again.",
+        });
       }
     });
   };
@@ -149,20 +187,20 @@ export function CartClient() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
                 <Label htmlFor="address">Shipping Address</Label>
-                <Input id="address" placeholder="123 Main St" />
+                <Input id="address" placeholder="123 Main St" value={shippingAddress.address} onChange={handleAddressChange} />
             </div>
              <div className="space-y-2">
                 <Label htmlFor="city">City</Label>
-                <Input id="city" placeholder="Anytown" />
+                <Input id="city" placeholder="Anytown" value={shippingAddress.city} onChange={handleAddressChange} />
             </div>
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label htmlFor="state">State</Label>
-                    <Input id="state" placeholder="ST" />
+                    <Input id="state" placeholder="ST" value={shippingAddress.state} onChange={handleAddressChange} />
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="zip">ZIP Code</Label>
-                    <Input id="zip" placeholder="12345" />
+                    <Input id="zip" placeholder="12345" value={shippingAddress.zip} onChange={handleAddressChange} />
                 </div>
             </div>
             <Separator />
@@ -183,7 +221,7 @@ export function CartClient() {
           </CardContent>
           <CardFooter>
             <Button className="w-full" onClick={handlePlaceOrder} disabled={isPending || !user}>
-              {isPending ? 'Processing...' : 'Place Order'}
+              {isPending ? 'Placing Order...' : 'Place Order'}
             </Button>
           </CardFooter>
         </Card>

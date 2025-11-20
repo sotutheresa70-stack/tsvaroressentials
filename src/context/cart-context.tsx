@@ -13,7 +13,7 @@ interface CartContextType {
   addToCart: (product: Product, quantity: number) => void;
   removeFromCart: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
-  clearCart: (userId: string) => void;
+  clearCart: () => void; // No longer needs userId
   isCartOpen: boolean;
   setIsCartOpen: (isOpen: boolean) => void;
   isLoading: boolean;
@@ -22,7 +22,6 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [localCart, setLocalCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { toast } = useToast();
   const { user, isUserLoading } = useUser();
@@ -122,17 +121,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     updateDocumentNonBlocking(docRef, { quantity });
   }, [user, firestore, removeFromCart]);
 
-  const clearCart = useCallback(async (userId: string) => {
-    if (!firestore || !firestoreCart) return;
+  const clearCart = useCallback(async () => {
+    if (!firestore || !user || !firestoreCart) return;
     
     const batch = writeBatch(firestore);
     firestoreCart.forEach((item) => {
-        const docRef = doc(firestore, 'users', userId, 'cart', item.id);
+        const docRef = doc(firestore, 'users', user.uid, 'cart', item.id);
         batch.delete(docRef);
     });
     await batch.commit();
 
-  }, [firestore, firestoreCart]);
+  }, [firestore, user, firestoreCart]);
 
   const contextValue = useMemo(() => ({
     cart,
