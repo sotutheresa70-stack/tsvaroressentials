@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import {
   Table,
@@ -19,10 +19,16 @@ export default function DashboardUsersPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const usersCollectionRef = collection(firestore, 'users');
+  const usersCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'users');
+  }, [firestore]);
   const { data: users, isLoading: usersLoading } = useCollection(usersCollectionRef);
 
-  const adminRolesCollectionRef = collection(firestore, 'roles_admin');
+  const adminRolesCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'roles_admin');
+  }, [firestore]);
   const { data: adminRoles, isLoading: adminRolesLoading } = useCollection(adminRolesCollectionRef);
 
   const handleAdminToggle = async (userId: string, isAdmin: boolean) => {
