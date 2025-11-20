@@ -2,7 +2,7 @@
 
 import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar';
 import { DashboardNav } from './components/dashboard-nav';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { doc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
@@ -18,18 +18,27 @@ export default function DashboardLayout({
   const firestore = useFirestore();
   const router = useRouter();
 
-  const adminRoleRef = user ? doc(firestore, 'roles_admin', user.uid) : null;
+  // useMemoFirebase is crucial here to prevent re-creating the doc ref on every render
+  const adminRoleRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return doc(firestore, 'roles_admin', user.uid);
+  }, [user, firestore]);
+  
   const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminRoleRef);
   
   const isLoading = isUserLoading || isAdminRoleLoading;
-  const isAuth = !isLoading && user && adminRole;
-
+  
   useEffect(() => {
-    if (!isLoading && !isAuth) {
+    // Wait until loading is fully complete before making a decision
+    if (!isLoading) {
+      // If there's no user OR the user is not an admin (adminRole doc doesn't exist)
+      if (!user || !adminRole) {
         router.push('/login');
+      }
     }
-  }, [isLoading, isAuth, router]);
+  }, [isLoading, user, adminRole, router]);
 
+  // While loading, show a spinner.
   if (isLoading) {
     return (
         <div className="flex items-center justify-center min-h-screen">
@@ -38,7 +47,9 @@ export default function DashboardLayout({
     );
   }
 
-  if (isAuth) {
+  // If loading is complete and the user is an admin, render the dashboard.
+  // If they are not, the useEffect will have already initiated the redirect.
+  if (user && adminRole) {
     return (
         <SidebarProvider>
             <Sidebar>
@@ -53,5 +64,6 @@ export default function DashboardLayout({
     );
   }
 
+  // Render nothing while redirecting
   return null;
 }
