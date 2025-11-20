@@ -23,24 +23,33 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 function LoggedInCart({ user, firestore, setCart, setCartLoading }: { user: any, firestore: any, setCart: any, setCartLoading: any }) {
-    const productsCollectionRef = useMemoFirebase(() => collection(firestore, 'products'), [firestore]);
+    const productsCollectionRef = useMemoFirebase(() => {
+      if(!firestore) return null;
+      return collection(firestore, 'products');
+    }, [firestore]);
     const { data: products, isLoading: productsLoading } = useCollection<Product>(productsCollectionRef);
 
-    const cartItemsCollectionRef = useMemoFirebase(() => collection(firestore, 'users', user.uid, 'cart'), [firestore, user.uid]);
+    const cartItemsCollectionRef = useMemoFirebase(() => {
+        if (!firestore || !user) return null;
+        return collection(firestore, 'users', user.uid, 'cart');
+    }, [firestore, user]);
     const { data: cartItems, isLoading: cartItemsLoading } = useCollection(cartItemsCollectionRef);
 
     useEffect(() => {
-        if (!productsLoading && !cartItemsLoading) {
+        if (!productsLoading && !cartItemsLoading && products && cartItems) {
             const hydratedCart = cartItems.map((item: any) => {
                 const product = products.find(p => p.id === item.product_id);
-                return {
+                return product ? {
                     id: item.id,
-                    product: product!,
+                    product: product,
                     quantity: item.quantity
-                };
-            }).filter((item: any) => item.product);
+                } : null;
+            }).filter((item): item is CartItem => item !== null);
 
             setCart(hydratedCart);
+            setCartLoading(false);
+        } else if (!productsLoading && !cartItemsLoading) {
+            setCart([]);
             setCartLoading(false);
         }
     }, [products, cartItems, productsLoading, cartItemsLoading, setCart, setCartLoading]);
@@ -61,6 +70,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!user) {
       setCart([]);
       setCartLoading(false);
+    } else {
+      setCartLoading(true);
     }
   }, [user]);
 
