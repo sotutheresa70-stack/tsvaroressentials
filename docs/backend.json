@@ -19,10 +19,7 @@
           "description": "Description of the category."
         }
       },
-      "required": [
-        "id",
-        "name"
-      ]
+      "required": ["id", "name"]
     },
     "Product": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -63,13 +60,7 @@
           "description": "Number of units of the product currently in stock."
         }
       },
-      "required": [
-        "id",
-        "name",
-        "price",
-        "categoryId",
-        "stockQuantity"
-      ]
+      "required": ["id", "name", "price", "categoryId", "stockQuantity"]
     },
     "ProductImage": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -95,21 +86,17 @@
           "description": "Alternative text for the product image."
         }
       },
-      "required": [
-        "id",
-        "productId",
-        "imageUrl"
-      ]
+      "required": ["id", "productId", "imageUrl"]
     },
     "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "UserProfile",
       "type": "object",
-      "description": "Represents additional profile information for a user.",
+      "description": "Represents a user profile.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the user profile."
+          "description": "Unique identifier for the user profile, same as the auth UID."
         },
         "fullName": {
           "type": "string",
@@ -117,16 +104,14 @@
         },
         "address": {
           "type": "string",
-          "description": "The user's address."
+          "description": "The user's shipping address."
         },
         "phoneNumber": {
           "type": "string",
           "description": "The user's phone number."
         }
       },
-      "required": [
-        "id"
-      ]
+      "required": ["id"]
     },
     "Order": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -148,7 +133,8 @@
         },
         "status": {
           "type": "string",
-          "description": "Status of the order (e.g., pending, processing, shipped, delivered)."
+          "enum": ["pending", "processing", "shipped", "delivered"],
+          "description": "Status of the order."
         },
         "shippingAddress": {
           "type": "string",
@@ -156,18 +142,11 @@
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the order was created.",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Timestamp indicating when the order was created."
         }
       },
-      "required": [
-        "id",
-        "userId",
-        "totalPrice",
-        "status",
-        "shippingAddress",
-        "createdAt"
-      ]
+      "required": ["id", "userId", "totalPrice", "status", "shippingAddress", "createdAt"]
     },
     "OrderItem": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -185,7 +164,7 @@
         },
         "productId": {
           "type": "string",
-          "description": "Reference to Product. (Relationship: Product 1:N OrderItem)"
+          "description": "Reference to Product."
         },
         "quantity": {
           "type": "number",
@@ -196,13 +175,7 @@
           "description": "Price of the product at the time of purchase."
         }
       },
-      "required": [
-        "id",
-        "orderId",
-        "productId",
-        "quantity",
-        "priceAtPurchase"
-      ]
+      "required": ["id", "orderId", "productId", "quantity", "priceAtPurchase"]
     },
     "Cart": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -212,23 +185,19 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the cart."
+          "description": "Unique identifier for the cart, typically the user's ID."
         },
         "userId": {
           "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Cart)"
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:1 Cart)"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the cart was created.",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Timestamp indicating when the cart was created."
         }
       },
-      "required": [
-        "id",
-        "userId",
-        "createdAt"
-      ]
+      "required": ["id", "userId"]
     },
     "CartItem": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -238,210 +207,61 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the cart item."
+          "description": "Unique identifier for the cart item, often the product ID."
         },
         "cartId": {
           "type": "string",
-          "description": "Reference to Cart. (Relationship: Cart 1:N CartItem)"
+          "description": "Reference to Cart."
         },
         "productId": {
           "type": "string",
-          "description": "Reference to Product. (Relationship: Product 1:N CartItem)"
+          "description": "Reference to Product."
         },
         "quantity": {
           "type": "number",
           "description": "Quantity of the product in the cart item."
         }
       },
-      "required": [
-        "id",
-        "cartId",
-        "productId",
-        "quantity"
-      ]
+      "required": ["id", "cartId", "productId", "quantity"]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/categories/{categoryId}",
-        "definition": {
-          "entityName": "Category",
-          "schema": {
-            "$ref": "#/backend/entities/Category"
-          },
-          "description": "Represents a product category. Requires admin role to create, update, or delete.",
-          "params": [
-            {
-              "name": "categoryId",
-              "description": "The unique identifier of the category."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/products/{productId}",
-        "definition": {
-          "entityName": "Product",
-          "schema": {
-            "$ref": "#/backend/entities/Product"
-          },
-          "description": "Represents a product. Requires admin role to create, update, or delete.",
-          "params": [
-            {
-              "name": "productId",
-              "description": "The unique identifier of the product."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/products/{productId}/product_images/{productImageId}",
-        "definition": {
-          "entityName": "ProductImage",
-          "schema": {
-            "$ref": "#/backend/entities/ProductImage"
-          },
-          "description": "Represents an image associated with a product. Path-based ownership ensures that the product owner can manage its images. Requires admin role to create, update, or delete.",
-          "params": [
-            {
-              "name": "productId",
-              "description": "The unique identifier of the product."
-            },
-            {
-              "name": "productImageId",
-              "description": "The unique identifier of the product image."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/profile",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Represents the profile of a user. Path-based ownership ensures that only the authenticated user can access their own profile.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/orders/{orderId}",
-        "definition": {
-          "entityName": "Order",
-          "schema": {
-            "$ref": "#/backend/entities/Order"
-          },
-          "description": "Represents an order placed by a user. Path-based ownership ensures that only the authenticated user can access their own orders.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "orderId",
-              "description": "The unique identifier of the order."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/orders/{orderId}/order_items/{orderItemId}",
-        "definition": {
-          "entityName": "OrderItem",
-          "schema": {
-            "$ref": "#/backend/entities/OrderItem"
-          },
-          "description": "Represents an item within an order. Path-based ownership ensures that only the authenticated user can access their own order items.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "orderId",
-              "description": "The unique identifier of the order."
-            },
-            {
-              "name": "orderItemId",
-              "description": "The unique identifier of the order item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/carts/{cartId}",
-        "definition": {
-          "entityName": "Cart",
-          "schema": {
-            "$ref": "#/backend/entities/Cart"
-          },
-          "description": "Represents a user's shopping cart. Path-based ownership ensures that only the authenticated user can access their own cart.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "cartId",
-              "description": "The unique identifier of the cart."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/carts/{cartId}/cart_items/{cartItemId}",
-        "definition": {
-          "entityName": "CartItem",
-          "schema": {
-            "$ref": "#/backend/entities/CartItem"
-          },
-          "description": "Represents an item within a shopping cart. Path-based ownership ensures that only the authenticated user can access their own cart items.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "cartId",
-              "description": "The unique identifier of the cart."
-            },
-            {
-              "name": "cartItemId",
-              "description": "The unique identifier of the cart item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/roles_admin/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Indicates that a user has admin privileges. Existence of a document at this path grants admin rights.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who is an admin."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore data structure is designed to support the e-commerce application 'TS Varor Essentials'. The design emphasizes authorization independence, clarity, and scalability. Path-based ownership is used where applicable to simplify security rules.\n\n*   **Categories:** Categories are stored in a top-level `categories` collection.  Since they are managed by admins, specific admin role checks will be needed in the security rules for creation/modification operations.\n*   **Products:** Products are stored in a top-level `products` collection.  The `categoryId` field is used to link products to categories.  Admin role checks will be needed for creation/modification operations.\n*   **Product Images:** Product images are stored in a subcollection `product_images` under each product document (`/products/{productId}/product_images/{imageId}`). This path-based structure provides a clear ownership hierarchy.\n*   **User Profiles:** User profiles are stored in the `/users/{userId}/profile` document. The `userId` in the path ensures that only the authenticated user can access their profile.\n*   **Orders:** Orders are stored in the `/users/{userId}/orders/{orderId}` path.  The `userId` ensures only the user can access their own orders.  Admin roles can be implemented with an `/roles_admin/{userId}` document.\n*   **Order Items:** Order items are stored as a subcollection under each order (`/users/{userId}/orders/{orderId}/order_items/{orderItemId}`). This nested structure maintains the relationship between orders and order items.\n*   **Carts:** Carts are stored in the `/users/{userId}/carts/{cartId}` path.  The `userId` ensures that only the user can access their cart.\n*   **Cart Items:** Cart items are stored as a subcollection under each cart (`/users/{userId}/carts/{cartId}/cart_items/{cartItemId}`). This structure maintains the relationship between carts and cart items.\n\n**Authorization Independence:**\nAuthorization Independence is achieved by relying on path-based ownership (`/users/{userId}`). Security rules can directly check the `request.auth.uid` against the `userId` path parameter. For admin functionality, existence checks in the `/roles_admin/{userId}` collection can be made.\n\n**QAPs Support:**\n*   **List Operations:** Segregation is implemented by storing different data types (e.g., user-owned vs. admin-owned) in separate collections or subcollections, which supports secure list operations. Path-based ownership further restricts listing to the appropriate user.\n*   **Admin Privileges:** The use of `/roles_admin/{userId}` collection facilitates secure `list` operations for admin users. The rules can check the existence of the `userId` in the `roles_admin` collection before allowing `list` access to admin-managed collections, such as `products` and `categories`.\n*   **Private Data:** The path-based ownership ensures that only the authenticated user (`request.auth.uid`) can access or list their own data in collections like `/users/{userId}/carts` and `/users/{userId}/orders`."
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Stores all product categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Stores all available products."
+    },
+    "/products/{productId}/images/{imageId}": {
+      "schema": { "$ref": "#/entities/ProductImage" },
+      "description": "Stores images for a specific product."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores public profile information for users."
+    },
+    "/users/{userId}/cart/{cartId}": {
+      "schema": { "$ref": "#/entities/Cart" },
+      "description": "A user's shopping cart."
+    },
+    "/users/{userId}/cart/{cartId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Items within a user's shopping cart."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Stores orders placed by a user."
+    },
+    "/users/{userId}/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Items within a specific order."
+    }
   }
 }
