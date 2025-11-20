@@ -112,7 +112,7 @@ export function useCollection<T = any>(
   }, [memoizedTargetRefOrQuery]); // Re-run if the target query/reference changes.
   
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
-    throw new Error(memoizedTargetRefOrQuery + ' was not properly memoized using useMemoFirebase');
+    throw new Error('A query passed to useCollection was not properly memoized using useMemoFirebase. This will cause infinite loops.');
   }
 
   return { data, isLoading, error };
