@@ -31,7 +31,8 @@ service cloud.firestore {
     
     // User-specific collections
     match /users/{userId} {
-      // Users can only access their own user document.
+      // Admins can list all users. Users can only access their own document.
+      allow list: if isAdmin();
       allow get, update: if isOwner(userId);
       allow create: if request.auth != null;
 
