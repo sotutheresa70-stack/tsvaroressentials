@@ -11,7 +11,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
-import { useDoc, useFirestore } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,7 +22,10 @@ export default function ProductDetailPage({
   params: { id: string };
 }) {
   const firestore = useFirestore();
-  const productRef = doc(firestore, 'products', params.id);
+  const productRef = useMemoFirebase(() => {
+    if (!firestore || !params.id) return null;
+    return doc(firestore, 'products', params.id);
+  }, [firestore, params.id]);
   const { data: product, isLoading, error } = useDoc<Product>(productRef);
 
   if (isLoading) {

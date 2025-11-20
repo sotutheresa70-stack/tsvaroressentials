@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,7 +31,10 @@ import {
 
 export default function DashboardCategoriesPage() {
   const firestore = useFirestore();
-  const categoriesCollectionRef = collection(firestore, 'categories');
+  const categoriesCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'categories');
+  }, [firestore]);
   const { data: categories, isLoading } = useCollection<Category>(categoriesCollectionRef);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
