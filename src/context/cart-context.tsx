@@ -30,33 +30,36 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const firestore = useFirestore();
 
   useEffect(() => {
-    if (!user) {
+    // If there's no user, clear the cart, stop loading, and do nothing else.
+    if (!user || !firestore) {
       setCart([]);
       setCartLoading(false);
       return;
     }
 
-    if (!firestore) {
-      return;
-    }
-
     setCartLoading(true);
 
+    // Create a query for the products. This is needed to get full product details for cart items.
     const productsRef = collection(firestore, 'products');
+
+    // Subscribe to products
     const productsUnsubscribe = onSnapshot(productsRef, (productsSnapshot) => {
       const productsData = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
       
+      // Now that we have the latest products, subscribe to the user's cart
       const cartItemsRef = collection(firestore, 'users', user.uid, 'cart');
       const cartItemsUnsubscribe = onSnapshot(cartItemsRef, (cartSnapshot) => {
+        // Map cart items to their full product data
         const hydratedCart = cartSnapshot.docs.map(itemDoc => {
           const itemData = itemDoc.data();
           const product = productsData.find(p => p.id === itemData.product_id);
+          // Only include the item if the product still exists
           return product ? {
             id: itemDoc.id,
             product: product,
             quantity: itemData.quantity
           } : null;
-        }).filter((item): item is CartItem => item !== null);
+        }).filter((item): item is CartItem => item !== null); // Filter out any nulls
         
         setCart(hydratedCart);
         setCartLoading(false);
@@ -65,12 +68,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setCartLoading(false);
       });
 
+      // Return the cleanup function for the cart listener
       return () => cartItemsUnsubscribe();
     }, (error) => {
       console.error("Error fetching products for cart:", error);
       setCartLoading(false);
     });
 
+    // Return the cleanup function for the products listener
     return () => productsUnsubscribe();
 
   }, [user, firestore]);
