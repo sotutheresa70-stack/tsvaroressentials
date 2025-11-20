@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function Home() {
   const heroImage = PlaceHolderImages.find((img) => img.id === 'hero-1');
   const firestore = useFirestore();
-  
+
   const productsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     const productsRef = collection(firestore, 'products');
@@ -27,15 +27,15 @@ export default function Home() {
     <div className="flex flex-col gap-12 md:gap-24">
       <section className="relative w-full">
         <div className="container mx-auto grid lg:grid-cols-2 gap-8 items-center py-12 md:py-24">
-          <div className="flex flex-col items-start gap-4 text-center lg:text-left">
+          <div className="flex flex-col items-center gap-4 text-center">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter">
               Discover Your Natural Balance
             </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto lg:mx-0">
+            <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto">
               Explore our curated collection of essential products, designed to
               bring tranquility and wellness into your daily life.
             </p>
-            <div className="flex gap-4 mx-auto lg:mx-0">
+            <div className="flex gap-4 mx-auto">
               <Button asChild size="lg">
                 <Link href="/products">Shop Now</Link>
               </Button>
