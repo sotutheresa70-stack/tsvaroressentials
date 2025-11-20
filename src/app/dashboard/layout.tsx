@@ -29,16 +29,17 @@ export default function DashboardLayout({
   const isLoading = isUserLoading || isAdminRoleLoading;
   
   useEffect(() => {
-    // Wait until loading is fully complete before making a decision
+    // Wait until all loading is complete before making a routing decision.
     if (!isLoading) {
-      // If there's no user OR the user is not an admin (adminRole doc doesn't exist)
+      // If, after loading, there is no authenticated user or the user does not have an admin role document, redirect to login.
       if (!user || !adminRole) {
         router.push('/login');
       }
     }
+    // This effect should only re-run when the loading state or user/role data changes.
   }, [isLoading, user, adminRole, router]);
 
-  // While loading, show a spinner.
+  // While loading, show a full-screen spinner to prevent showing content prematurely.
   if (isLoading) {
     return (
         <div className="flex items-center justify-center min-h-screen">
@@ -48,7 +49,7 @@ export default function DashboardLayout({
   }
 
   // If loading is complete and the user is an admin, render the dashboard.
-  // If they are not, the useEffect will have already initiated the redirect.
+  // Otherwise, the useEffect hook will handle the redirect and this component will render null briefly.
   if (user && adminRole) {
     return (
         <SidebarProvider>
@@ -64,6 +65,6 @@ export default function DashboardLayout({
     );
   }
 
-  // Render nothing while redirecting
+  // Render nothing while the redirect is in-flight.
   return null;
 }
