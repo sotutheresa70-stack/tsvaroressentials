@@ -12,19 +12,29 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/icons';
-import { LayoutDashboard, Package, ShoppingCart, Tag, UserCircle, LogOut } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, Tag, UserCircle, LogOut, Users } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/firebase';
+import { useRouter } from 'next/navigation';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/dashboard/products', label: 'Products', icon: Package },
   { href: '/dashboard/orders', label: 'Orders', icon: ShoppingCart },
   { href: '/dashboard/categories', label: 'Categories', icon: Tag },
+  { href: '/dashboard/users', label: 'Users', icon: Users },
 ];
 
 export function DashboardNav() {
   const pathname = usePathname();
+  const auth = useAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await auth.signOut();
+    router.push('/');
+  };
 
   return (
     <>
@@ -62,7 +72,7 @@ export function DashboardNav() {
                 </SidebarMenuButton>
             </SidebarMenuItem>
              <SidebarMenuItem>
-                <Button variant="ghost" className="w-full justify-start gap-2">
+                <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleLogout}>
                     <LogOut className="w-4 h-4" />
                     <span className="group-data-[collapsible=icon]:hidden">Logout</span>
                 </Button>

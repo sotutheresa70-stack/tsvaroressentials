@@ -118,6 +118,24 @@
       },
       "required": ["id", "email"]
     },
+    "AdminRole": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AdminRole",
+      "type": "object",
+      "description": "Represents an admin role grant for a user.",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user being granted admin rights."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of when the role was granted."
+        }
+      },
+      "required": ["userId", "grantedAt"]
+    },
     "Order": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Order",
@@ -267,6 +285,10 @@
     "/users/{userId}/orders/{orderId}/items/{itemId}": {
       "schema": { "$ref": "#/entities/OrderItem" },
       "description": "Items within a specific order."
+    },
+     "/roles_admin/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Manages administrator privileges for users."
     }
   }
 }
