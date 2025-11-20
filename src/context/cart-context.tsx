@@ -6,7 +6,7 @@ import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, doc, writeBatch, runTransaction } from 'firebase/firestore';
-import { deleteDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useCollection as useFirestoreCollection } from '@/firebase/firestore/use-collection';
 
 interface CartContextType {
@@ -22,10 +22,8 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const { toast } = useToast();
-  const { user, isUserLoading } = useUser();
+function LoggedInCart({ onCartUpdate, onLoadingStateChange }: { onCartUpdate: (cart: CartItem[]) => void, onLoadingStateChange: (loading: boolean) => void }) {
+  const { user } = useUser();
   const firestore = useFirestore();
 
   const cartCollectionRef = useMemoFirebase(() => {
@@ -34,19 +32,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [user, firestore]);
 
   const { data: firestoreCart, isLoading: isFirestoreCartLoading } = useFirestoreCollection<{product_id: string, quantity: number}>(cartCollectionRef);
-  
+
   const productsCollectionRef = useMemoFirebase(() => {
-      // Only fetch products if a user is logged in and we have cart items to look up.
-      if (!user || !firestore) return null;
-      return collection(firestore, 'products');
+    if (!user || !firestore) return null;
+    return collection(firestore, 'products');
   }, [user, firestore]);
   
   const { data: products, isLoading: isProductLoading } = useFirestoreCollection<Product>(productsCollectionRef);
 
-  const cart = useMemo(() => {
-    if (!user || !firestoreCart || !products || products.length === 0) return [];
+  useEffect(() => {
+    const isLoading = isFirestoreCartLoading || isProductLoading;
+    onLoadingStateChange(isLoading);
+  }, [isFirestoreCartLoading, isProductLoading, onLoadingStateChange]);
+
+  useEffect(() => {
+    if (isFirestoreCartLoading || isProductLoading || !firestoreCart || !products) {
+      return;
+    }
     
-    return firestoreCart.map(item => {
+    const hydratedCart = firestoreCart.map(item => {
       const product = products.find(p => p.id === item.product_id);
       return {
         id: item.id,
@@ -55,10 +59,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     }).filter(item => item.product); // Filter out items where product is not found
 
-  }, [user, firestoreCart, products]);
-  
-  // Loading is true if we are still waiting for user auth or either of the two collections (only if a user is logged in).
-  const isLoading = isUserLoading || (!!user && (isFirestoreCartLoading || isProductLoading));
+    onCartUpdate(hydratedCart);
+
+  }, [firestoreCart, products, onCartUpdate, isFirestoreCartLoading, isProductLoading]);
+
+  return null; // This component does not render anything itself
+}
+
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const { toast } = useToast();
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+
+  useEffect(() => {
+    // If the user logs out, clear the cart immediately.
+    if (!user && !isUserLoading) {
+      setCart([]);
+      setCartLoading(false);
+    }
+  }, [user, isUserLoading]);
 
   const addToCart = useCallback(async (product: Product, quantity: number) => {
     if (!user || !firestore) {
@@ -119,16 +142,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [user, firestore, removeFromCart]);
 
   const clearCart = useCallback(async () => {
-    if (!firestore || !user || !firestoreCart) return;
+    if (!firestore || !user || !cart) return;
     
     const batch = writeBatch(firestore);
-    firestoreCart.forEach((item) => {
+    cart.forEach((item) => {
         const docRef = doc(firestore, 'users', user.uid, 'cart', item.id);
         batch.delete(docRef);
     });
     await batch.commit();
 
-  }, [firestore, user, firestoreCart]);
+  }, [firestore, user, cart]);
 
   const contextValue = useMemo(() => ({
     cart,
@@ -138,11 +161,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     clearCart,
     isCartOpen,
     setIsCartOpen,
-    isLoading
-  }), [cart, addToCart, removeFromCart, updateQuantity, clearCart, isCartOpen, isLoading]);
+    isLoading: isUserLoading || cartLoading,
+  }), [cart, addToCart, removeFromCart, updateQuantity, clearCart, isCartOpen, isUserLoading, cartLoading]);
 
   return (
     <CartContext.Provider value={contextValue}>
+      {user && <LoggedInCart onCartUpdate={setCart} onLoadingStateChange={setCartLoading} />}
       {children}
     </CartContext.Provider>
   );
