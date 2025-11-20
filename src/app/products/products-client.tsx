@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDebounce } from '@/hooks/use-debounce';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 
 export function ProductsClient() {
@@ -23,10 +23,14 @@ export function ProductsClient() {
 
   const firestore = useFirestore();
 
-  const categoriesCollectionRef = collection(firestore, 'categories');
+  const categoriesCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'categories');
+  }, [firestore]);
   const { data: categories, isLoading: categoriesLoading } = useCollection<Category>(categoriesCollectionRef);
 
-  const productsQuery = useMemo(() => {
+  const productsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
     let q = query(collection(firestore, 'products'), orderBy('name'));
 
     if (selectedCategory !== 'all') {
