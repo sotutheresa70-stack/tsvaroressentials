@@ -36,7 +36,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { data: firestoreCart, isLoading: isFirestoreCartLoading } = useFirestoreCollection<{product_id: string, quantity: number}>(cartCollectionRef);
   
   const productsCollectionRef = useMemoFirebase(() => {
-      // Only fetch products if a user is logged in, to prevent unnecessary reads.
+      // Only fetch products if a user is logged in and we have cart items to look up.
       if (!user || !firestore) return null;
       return collection(firestore, 'products');
   }, [user, firestore]);
@@ -57,7 +57,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   }, [user, firestoreCart, products]);
   
-  // Loading is true if we are still waiting for user auth or either of the two collections.
+  // Loading is true if we are still waiting for user auth or either of the two collections (only if a user is logged in).
   const isLoading = isUserLoading || (!!user && (isFirestoreCartLoading || isProductLoading));
 
   const addToCart = useCallback(async (product: Product, quantity: number) => {
