@@ -23,11 +23,11 @@ export default function DashboardLayout({
     if (!user || !firestore) return null;
     return doc(firestore, 'roles_admin', user.uid);
   }, [user, firestore]);
-  
+
   const { data: adminRole, isLoading: isAdminRoleLoading } = useDoc(adminRoleRef);
-  
+
   const isLoading = isUserLoading || isAdminRoleLoading;
-  
+
   useEffect(() => {
     // Wait until all loading is complete before making a routing decision.
     if (!isLoading) {
@@ -42,9 +42,9 @@ export default function DashboardLayout({
   // While loading, show a full-screen spinner to prevent showing content prematurely.
   if (isLoading) {
     return (
-        <div className="flex items-center justify-center min-h-screen">
-            <Loader2 className="h-16 w-16 animate-spin text-primary" />
-        </div>
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-16 w-16 animate-spin text-primary" />
+      </div>
     );
   }
 
@@ -52,16 +52,12 @@ export default function DashboardLayout({
   // Otherwise, the useEffect hook will handle the redirect and this component will render null briefly.
   if (user && adminRole) {
     return (
-        <SidebarProvider>
-            <Sidebar>
-                <DashboardNav />
-            </Sidebar>
-            <SidebarInset>
-                <div className="p-4 md:p-8">
-                    {children}
-                </div>
-            </SidebarInset>
-        </SidebarProvider>
+      <SidebarProvider>
+        <Sidebar>
+          <DashboardNav />
+        </Sidebar>
+        <SidebarInset>{<div className="p-4 md:p-8">{children}</div>}</SidebarInset>
+      </SidebarProvider>
     );
   }
 

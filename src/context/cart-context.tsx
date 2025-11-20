@@ -32,7 +32,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return collection(firestore, 'users', user.uid, 'cart');
   }, [user, firestore]);
 
-  const { data: firestoreCart, isLoading: isFirestoreCartLoading } = useCollection<{productId: string, quantity: number}>(cartCollectionRef);
+  const { data: firestoreCart, isLoading: isFirestoreCartLoading } = useCollection<{product_id: string, quantity: number}>(cartCollectionRef);
   
   const productsCollectionRef = useMemoFirebase(() => {
       if (!firestore) return null;
@@ -45,7 +45,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!firestoreCart || !products.length) return [];
     
     return firestoreCart.map(item => {
-      const product = products.find(p => p.id === item.productId);
+      const product = products.find(p => p.id === item.product_id);
       return {
         id: item.id,
         product: product!,
@@ -76,7 +76,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const newQuantity = cartItemDoc.data().quantity + quantity;
           transaction.update(cartItemRef, { quantity: newQuantity });
         } else {
-          transaction.set(cartItemRef, { productId: product.id, quantity });
+          transaction.set(cartItemRef, { product_id: product.id, quantity });
         }
       });
 

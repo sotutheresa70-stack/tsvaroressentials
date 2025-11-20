@@ -37,8 +37,8 @@ export default function DashboardUsersPage() {
         });
       } else {
         await setDoc(adminRoleRef, {
-          userId: userId,
-          grantedAt: serverTimestamp(),
+          user_id: userId,
+          granted_at: serverTimestamp(),
         });
         toast({
           title: 'Admin Granted',

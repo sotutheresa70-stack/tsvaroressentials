@@ -7,7 +7,7 @@ export type Product = {
   on_sale: boolean;
   category_id: string;
   stock_quantity: number;
-  images: { url: string; alt: string; hint: string; }[];
+  images: { url: string; alt: string; hint: string }[];
 };
 
 export type Category = {
@@ -24,26 +24,26 @@ export type CartItem = {
 
 export type Order = {
   id: string;
-  userId: string;
-  totalPrice: number;
+  user_id: string;
+  total_price: number;
   status: 'pending' | 'processing' | 'shipped' | 'delivered';
-  shippingAddress: string;
-  createdAt: string | { seconds: number; nanoseconds: number; }; // Support for Firestore Timestamp
+  shipping_address: string;
+  created_at: string | { seconds: number; nanoseconds: number }; // Support for Firestore Timestamp
 };
 
 export type OrderItem = {
-    id: string;
-    orderId: string;
-    productId: string;
-    productName: string; // Denormalized for display
-    quantity: number;
-    priceAtPurchase: number;
-}
+  id: string;
+  order_id: string;
+  product_id: string;
+  product_name: string; // Denormalized for display
+  quantity: number;
+  price_at_purchase: number;
+};
 
 export type UserProfile = {
-    id: string;
-    email: string;
-    fullName?: string;
-    address?: string;
-    phoneNumber?: string;
-}
+  id: string;
+  email: string;
+  full_name?: string;
+  address?: string;
+  phone_number?: string;
+};

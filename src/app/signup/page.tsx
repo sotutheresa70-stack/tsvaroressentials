@@ -74,9 +74,9 @@ export default function SignUpPage() {
         await setDoc(userProfileRef, {
           id: user.uid,
           email: user.email,
-          fullName: '',
+          full_name: '',
           address: '',
-          phoneNumber: ''
+          phone_number: ''
         });
 
         toast({

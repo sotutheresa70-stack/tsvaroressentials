@@ -1,224 +1,62 @@
 
-/**
- * Core Philosophy:
- * This ruleset enforces a two-tiered security model for an e-commerce application.
- * 1. Public Data: Core catalog information like products and categories is publicly readable by anyone,
- *    ensuring the storefront is accessible to all visitors. All write operations (create, update, delete)
- *    on this data are strictly limited to users with an 'admin' role.
- * 2. Private User Data: All data specific to a user, such as their profile, shopping cart, and order
- *    history, is stored in a private data tree. Access is governed by a strict ownership model, where
- *    only the authenticated user can read or write their own documents.
- *
- * Data Structure:
- * The data is organized into three main areas:
- * - `/categories/{categoryId}` & `/products/{productId}`: Top-level collections for public catalog data.
- * - `/users/{userId}/...`: A hierarchical structure where all private data for a user is nested under a
- *   document matching their authentication UID. This includes subcollections like `profile`, `cart`, and `orders`.
- * - `/roles_admin/{userId}`: A separate, non-public collection used solely to manage administrator
- *   privileges. The existence of a document for a user in this collection grants them admin rights.
- *
- * Key Security Decisions:
- * - Admin-Only Writes: All modifications to the public product and category catalog require admin privileges.
- *   This prevents unauthorized users from altering store data.
- * - Strict User Privacy: The rules guarantee that a user's personal information, cart, and orders
- *   are inaccessible to other users, including administrators. This is the default secure posture for
- *   user privacy.
- * - Public Listing for Catalog: The `/products` and `/categories` collections are fully listable, which is
- *   essential for the client application to browse and filter items.
- * - No Public User Listing: Users cannot list documents in the top-level `/users` collection or enumerate
- *   the list of administrators, protecting user identities.
- *
- * Denormalization for Authorization:
- * To ensure fast and secure role-based access, administrator status is denormalized into the
- * `/roles_admin/{userId}` collection. An `isAdmin()` helper function performs an efficient `exists()` check
- * against this collection, avoiding slow and costly queries or reads of other documents during rule evaluation.
- * This is vastly superior to storing a role array on a single document.
- *
- * Structural Segregation:
- * The clear separation between public catalog collections (`/products`) and private user data
- * (`/users/{userId}/...`) is a core design choice. This segregation simplifies security rules, enhances
- * performance for public queries, and provides a strong security boundary between public and private data.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --------------------------------------------------------------------
-    // Helper Functions
-    // --------------------------------------------------------------------
-
-    /**
-     * Checks if a user is authenticated.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * Checks if the currently authenticated user's UID matches the provided userId.
-     * This is the foundation of the user ownership model.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * Checks if the user is an administrator by verifying the existence of
-     * a corresponding document in the roles_admin collection.
-     */
+    // Helper function to check if a user is an administrator.
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
-
-    /**
-     * Ensures that a document being updated or deleted actually exists.
-     * This prevents write operations on non-existent paths.
-     */
-    function documentExists() {
-      return resource != null;
+    
+    // Helper function to check if the requesting user is the owner of the document.
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
-
-    /**
-     * On create, validates that the incoming document's userId field matches the
-     * userId from the path, enforcing relational integrity.
-     */
-    function isUserIdConsistentOnCreate(userId) {
-      return request.resource.data.userId == userId;
-    }
-
-    /**
-     * On update, validates that the userId field is immutable.
-     */
-    function isUserIdImmutable() {
-      return request.resource.data.userId == resource.data.userId;
-    }
-
-    // --------------------------------------------------------------------
-    // Public Collections (Admin-Managed)
-    // --------------------------------------------------------------------
-
-    /**
-     * @description Publicly readable product categories, manageable only by admins.
-     * @path /categories/{categoryId}
-     * @allow (get) Any user, signed in or not, can read a category.
-     * @deny (create) A non-admin user attempts to create a new category.
-     * @principle Public read access for catalog data, with writes restricted by a role-based check (`isAdmin`).
-     */
+    
+    // Publicly readable collections
     match /categories/{categoryId} {
       allow get, list: if true;
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && documentExists();
+      allow write: if isAdmin();
     }
 
-    /**
-     * @description Publicly readable products, manageable only by admins.
-     * @path /products/{productId}
-     * @allow (list) Any user, signed in or not, can list all products.
-     * @deny (update) A regular signed-in user attempts to update a product's price.
-     * @principle Public read access for catalog data, with writes restricted by a role-based check (`isAdmin`).
-     */
     match /products/{productId} {
       allow get, list: if true;
-      allow create: if isAdmin();
-      allow update, delete: if isAdmin() && documentExists();
-
-      /**
-       * @description Publicly readable product images, manageable only by admins.
-       * @path /products/{productId}/product_images/{productImageId}
-       * @allow (get) Anyone can view a product's images.
-       * @deny (create) A regular user attempts to add a new image to a product.
-       * @principle Inherits public read from parent, with writes restricted by role. Enforces relational integrity on create.
-       */
-      match /product_images/{productImageId} {
-        allow get, list: if true;
-        allow create: if isAdmin() && request.resource.data.productId == productId;
-        allow update, delete: if isAdmin() && documentExists();
+      allow write: if isAdmin();
+      
+      match /images/{imageId} {
+         allow get, list: if true;
+         allow write: if isAdmin();
       }
     }
-
-    // --------------------------------------------------------------------
-    // User-Private Data Tree
-    // --------------------------------------------------------------------
-
-    /**
-     * Secures the user-specific data tree. The root user document itself is not
-     * directly accessible, but it serves as a container for private subcollections.
-     */
+    
+    // User-specific collections
     match /users/{userId} {
-      // Default deny on the root user document and prevent listing of user docs.
-      allow read, write: if false;
+      // Users can only access their own user document.
+      allow get, update: if isOwner(userId);
+      allow create: if request.auth != null;
 
-      /**
-       * @description A user's private profile information.
-       * @path /users/{userId}/profile/{profileId}
-       * @allow (create) The authenticated user (`auth.uid` matches `userId`) can create their own profile.
-       * @deny (get) A different user attempts to read this user's profile.
-       * @principle Enforces strict ownership of a user's data tree and validates data consistency.
-       */
-      match /profile/{profileId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.id == userId;
-        allow update: if isOwner(userId) && documentExists() && request.resource.data.id == resource.data.id;
-        allow delete: if isOwner(userId) && documentExists();
+      // Cart collection is private to the user.
+      match /cart/{cartId} {
+        allow read, write: if isOwner(userId);
+
+        match /items/{itemId} {
+          allow read, write: if isOwner(userId);
+        }
       }
       
-      /**
-       * @description A user's private shopping cart.
-       * @path /users/{userId}/cart/{itemId}
-       * @allow (create) The authenticated user can create and modify their own cart items.
-       * @deny (get) An anonymous user attempts to read a user's cart.
-       * @principle Enforces strict ownership of a user's data tree.
-       */
-      match /cart/{itemId} {
-        allow read, write: if isOwner(userId);
-      }
-
-      /**
-       * @description A user's private collection of orders.
-       * @path /users/{userId}/orders/{orderId}
-       * @allow (create) The authenticated user can create a new order for themselves.
-       * @deny (list) Another user attempts to list this user's orders.
-       * @principle Enforces strict ownership of a user's data tree. Validates relational integrity.
-       */
+      // Orders collection is private to the user.
       match /orders/{orderId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && isUserIdConsistentOnCreate(userId);
-        allow update: if isOwner(userId) && documentExists() && isUserIdImmutable();
-        allow delete: if isOwner(userId) && documentExists();
-
-        /**
-         * @description The items within a user's private order.
-         * @path /users/{userId}/orders/{orderId}/order_items/{orderItemId}
-         * @allow (get) The user who owns the parent order can read the items in it.
-         * @deny (create) Another user attempts to create an order item in this order.
-         * @principle Inherits ownership from the parent document path. Validates relational integrity.
-         */
+        allow get, list, create: if isOwner(userId);
+        
         match /items/{itemId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId) && request.resource.data.orderId == orderId;
-          allow update: if isOwner(userId) && documentExists();
-          allow delete: if isOwner(userId) && documentExists();
+          allow get, list, create: if isOwner(userId);
         }
       }
     }
-
-    // --------------------------------------------------------------------
-    // Administrative Collections
-    // --------------------------------------------------------------------
-
-    /**
-     * @description Manages user admin roles. Existence of a document grants admin rights.
-     * @path /roles_admin/{userId}
-     * @allow (create) An existing admin can grant admin rights to another user.
-     * @deny (list) A regular user attempts to read the list of admins.
-     * @principle Role-based access control management. Prevents non-admins from viewing or modifying roles.
-     */
+    
+    // Admin roles can only be read and written by other admins.
     match /roles_admin/{userId} {
-      allow get: if isAdmin();
-      allow list: if false;
-      allow create, update, delete: if isAdmin();
+       allow get, list, write: if isAdmin();
     }
   }
 }
-
-    

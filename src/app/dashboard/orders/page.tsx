@@ -52,7 +52,7 @@ export default function DashboardOrdersPage() {
 
   const ordersQuery = query(
     collectionGroup(firestore, 'orders'),
-    orderBy('createdAt', 'desc')
+    orderBy('created_at', 'desc')
   );
   const { data: orders, isLoading: ordersLoading } =
     useCollection<Order>(ordersQuery);
@@ -71,7 +71,7 @@ export default function DashboardOrdersPage() {
   }, [users]);
   
   const handleStatusUpdate = async (order: Order, newStatus: Order['status']) => {
-    const orderRef = doc(firestore, `users/${order.userId}/orders`, order.id);
+    const orderRef = doc(firestore, `users/${order.user_id}/orders`, order.id);
     try {
       await updateDoc(orderRef, { status: newStatus });
       toast({
@@ -114,11 +114,11 @@ export default function DashboardOrdersPage() {
               {orders.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-mono text-xs font-medium">{order.id}</TableCell>
-                   <TableCell>{userMap[order.userId]?.email || order.userId}</TableCell>
+                   <TableCell>{userMap[order.user_id]?.email || order.user_id}</TableCell>
                   <TableCell>
-                    {order.createdAt
+                    {order.created_at
                       ? new Date(
-                          (order.createdAt as any).seconds * 1000
+                          (order.created_at as any).seconds * 1000
                         ).toLocaleDateString()
                       : 'N/A'}
                   </TableCell>
@@ -132,7 +132,7 @@ export default function DashboardOrdersPage() {
                       {order.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>${order.totalPrice.toFixed(2)}</TableCell>
+                  <TableCell>${order.total_price.toFixed(2)}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

@@ -26,8 +26,8 @@ export default function Home() {
   return (
     <div className="flex flex-col gap-12 md:gap-24">
       <section className="relative w-full">
-        <div className="container mx-auto grid lg:grid-cols-2 gap-8 items-center py-12 md:py-24">
-          <div className="flex flex-col items-center gap-4 text-center">
+        <div className="container mx-auto grid lg:grid-cols-2 gap-8 items-center py-12 md:py-24 text-center">
+          <div className="flex flex-col items-center gap-4">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-headline font-bold tracking-tighter">
               Discover Your Natural Balance
             </h1>
@@ -59,8 +59,8 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container mx-auto">
-        <div className="flex flex-col items-center gap-4 text-center">
+      <section className="container mx-auto text-center">
+        <div className="flex flex-col items-center gap-4">
           <h2 className="text-3xl md:text-4xl font-headline font-bold">
             Featured Products
           </h2>

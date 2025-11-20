@@ -43,24 +43,24 @@
           "type": "number",
           "description": "Price of the product."
         },
-        "salePrice": {
+        "sale_price": {
           "type": "number",
           "description": "Sale price of the product, if applicable."
         },
-        "onSale": {
+        "on_sale": {
           "type": "boolean",
           "description": "Indicates if the product is currently on sale."
         },
-        "categoryId": {
+        "category_id": {
           "type": "string",
           "description": "Reference to Category. (Relationship: Category 1:N Product)"
         },
-        "stockQuantity": {
+        "stock_quantity": {
           "type": "number",
           "description": "Number of units of the product currently in stock."
         }
       },
-      "required": ["id", "name", "price", "categoryId", "stockQuantity"]
+      "required": ["id", "name", "price", "category_id", "stock_quantity"]
     },
     "ProductImage": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -72,21 +72,21 @@
           "type": "string",
           "description": "Unique identifier for the product image."
         },
-        "productId": {
+        "product_id": {
           "type": "string",
           "description": "Reference to Product. (Relationship: Product 1:N ProductImage)"
         },
-        "imageUrl": {
+        "image_url": {
           "type": "string",
           "description": "URL of the product image.",
           "format": "uri"
         },
-        "altText": {
+        "alt_text": {
           "type": "string",
           "description": "Alternative text for the product image."
         }
       },
-      "required": ["id", "productId", "imageUrl"]
+      "required": ["id", "product_id", "image_url"]
     },
     "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -103,7 +103,7 @@
           "description": "The user's email address.",
           "format": "email"
         },
-        "fullName": {
+        "full_name": {
           "type": "string",
           "description": "The user's full name."
         },
@@ -111,7 +111,7 @@
           "type": "string",
           "description": "The user's shipping address."
         },
-        "phoneNumber": {
+        "phone_number": {
           "type": "string",
           "description": "The user's phone number."
         }
@@ -124,17 +124,17 @@
       "type": "object",
       "description": "Represents an admin role grant for a user.",
       "properties": {
-        "userId": {
+        "user_id": {
           "type": "string",
           "description": "The UID of the user being granted admin rights."
         },
-        "grantedAt": {
+        "granted_at": {
           "type": "string",
           "format": "date-time",
           "description": "Timestamp of when the role was granted."
         }
       },
-      "required": ["userId", "grantedAt"]
+      "required": ["user_id", "granted_at"]
     },
     "Order": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -146,11 +146,11 @@
           "type": "string",
           "description": "Unique identifier for the order."
         },
-        "userId": {
+        "user_id": {
           "type": "string",
           "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Order)"
         },
-        "totalPrice": {
+        "total_price": {
           "type": "number",
           "description": "Total price of the order."
         },
@@ -159,17 +159,17 @@
           "enum": ["pending", "processing", "shipped", "delivered"],
           "description": "Status of the order."
         },
-        "shippingAddress": {
+        "shipping_address": {
           "type": "string",
           "description": "Shipping address for the order."
         },
-        "createdAt": {
+        "created_at": {
           "type": "string",
           "format": "date-time",
           "description": "Timestamp indicating when the order was created."
         }
       },
-      "required": ["id", "userId", "totalPrice", "status", "shippingAddress", "createdAt"]
+      "required": ["id", "user_id", "total_price", "status", "shipping_address", "created_at"]
     },
     "OrderItem": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -181,11 +181,11 @@
           "type": "string",
           "description": "Unique identifier for the order item."
         },
-        "orderId": {
+        "order_id": {
           "type": "string",
           "description": "Reference to Order. (Relationship: Order 1:N OrderItem)"
         },
-        "productId": {
+        "product_id": {
           "type": "string",
           "description": "Reference to Product."
         },
@@ -193,12 +193,12 @@
           "type": "number",
           "description": "Quantity of the product in the order item."
         },
-        "priceAtPurchase": {
+        "price_at_purchase": {
           "type": "number",
           "description": "Price of the product at the time of purchase."
         }
       },
-      "required": ["id", "orderId", "productId", "quantity", "priceAtPurchase"]
+      "required": ["id", "order_id", "product_id", "quantity", "price_at_purchase"]
     },
     "Cart": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -210,17 +210,17 @@
           "type": "string",
           "description": "Unique identifier for the cart, typically the user's ID."
         },
-        "userId": {
+        "user_id": {
           "type": "string",
           "description": "Reference to UserProfile. (Relationship: UserProfile 1:1 Cart)"
         },
-        "createdAt": {
+        "created_at": {
           "type": "string",
           "format": "date-time",
           "description": "Timestamp indicating when the cart was created."
         }
       },
-      "required": ["id", "userId"]
+      "required": ["id", "user_id"]
     },
     "CartItem": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -232,11 +232,11 @@
           "type": "string",
           "description": "Unique identifier for the cart item, often the product ID."
         },
-        "cartId": {
+        "cart_id": {
           "type": "string",
           "description": "Reference to Cart."
         },
-        "productId": {
+        "product_id": {
           "type": "string",
           "description": "Reference to Product."
         },
@@ -245,7 +245,7 @@
           "description": "Quantity of the product in the cart item."
         }
       },
-      "required": ["id", "cartId", "productId", "quantity"]
+      "required": ["id", "cart_id", "product_id", "quantity"]
     }
   },
   "auth": {

@@ -13,7 +13,7 @@ interface CartItemData {
   name: string;
   quantity: number;
   price: number;
-  productId: string;
+  product_id: string;
 }
 
 export async function placeOrder(cartItems: CartItem[], total: number, userId: string, shippingAddress: any) {
@@ -32,11 +32,11 @@ export async function placeOrder(cartItems: CartItem[], total: number, userId: s
 
   // 1. Create the order document
   batch.set(orderRef, {
-    userId: userId,
-    totalPrice: total,
+    user_id: userId,
+    total_price: total,
     status: 'pending',
-    shippingAddress: `${shippingAddress.address}, ${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.zip}`,
-    createdAt: serverTimestamp(),
+    shipping_address: `${shippingAddress.address}, ${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.zip}`,
+    created_at: serverTimestamp(),
     id: orderRef.id
   });
 
@@ -45,11 +45,11 @@ export async function placeOrder(cartItems: CartItem[], total: number, userId: s
     const orderItemRef = doc(collection(firestore, `users/${userId}/orders/${orderRef.id}/items`));
     batch.set(orderItemRef, {
       id: orderItemRef.id,
-      orderId: orderRef.id,
-      productId: item.product.id,
+      order_id: orderRef.id,
+      product_id: item.product.id,
       quantity: item.quantity,
-      priceAtPurchase: item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price,
-      productName: item.product.name // Denormalize for easier display
+      price_at_purchase: item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price,
+      product_name: item.product.name // Denormalize for easier display
     });
   });
 
