@@ -16,6 +16,8 @@ import { Minus, Plus, Trash2, ShoppingCart } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import type { CartItem } from '@/lib/types';
+import { Skeleton } from './ui/skeleton';
 
 interface CartSheetProps {
   open: boolean;
@@ -24,7 +26,7 @@ interface CartSheetProps {
 }
 
 export function CartSheet({ open, onOpenChange, children }: CartSheetProps) {
-  const { cart, removeFromCart, updateQuantity } = useCart();
+  const { cart, removeFromCart, updateQuantity, isLoading } = useCart();
 
   const subtotal = cart.reduce((sum, item) => {
     const price = item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price;
@@ -39,11 +41,24 @@ export function CartSheet({ open, onOpenChange, children }: CartSheetProps) {
           <SheetTitle>Shopping Cart</SheetTitle>
         </SheetHeader>
         <Separator />
-        {cart.length > 0 ? (
+        {isLoading ? (
+          <div className="flex flex-col gap-4 py-4">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="flex gap-4">
+                <Skeleton className="h-20 w-20 rounded-md" />
+                <div className="flex-grow space-y-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-1/4" />
+                  <Skeleton className="h-8 w-24" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : cart.length > 0 ? (
           <>
             <ScrollArea className="flex-grow -mx-6 px-6">
               <div className="flex flex-col gap-4 py-4">
-                {cart.map((item) => (
+                {cart.map((item: CartItem) => (
                   <div key={item.id} className="flex gap-4">
                     <div className="relative h-20 w-20 rounded-md overflow-hidden">
                       <Image
@@ -56,9 +71,11 @@ export function CartSheet({ open, onOpenChange, children }: CartSheetProps) {
                     </div>
                     <div className="flex-grow flex flex-col justify-between">
                       <div>
-                        <Link href={`/products/${item.product.id}`} className="font-medium hover:underline">
-                          {item.product.name}
-                        </Link>
+                        <SheetClose asChild>
+                          <Link href={`/products/${item.product.id}`} className="font-medium hover:underline">
+                            {item.product.name}
+                          </Link>
+                        </SheetClose>
                         <p className="text-sm text-muted-foreground">
                           $
                           {(item.product.on_sale && item.product.sale_price

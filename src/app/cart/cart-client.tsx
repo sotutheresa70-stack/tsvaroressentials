@@ -12,9 +12,12 @@ import Link from 'next/link';
 import { placeOrder } from '@/app/actions';
 import { useTransition } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import type { CartItem } from '@/lib/types';
+import { useUser } from '@/firebase';
 
 export function CartClient() {
-  const { cart, removeFromCart, updateQuantity, clearCart } = useCart();
+  const { cart, updateQuantity, removeFromCart, clearCart, isLoading } = useCart();
+  const { user } = useUser();
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
@@ -27,16 +30,27 @@ export function CartClient() {
 
   const handlePlaceOrder = () => {
     startTransition(async () => {
-      const cartData = cart.map(item => ({
+      const cartData = cart.map((item: CartItem) => ({
         id: item.id,
         name: item.product.name,
         quantity: item.quantity,
         price: item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price
       }));
       await placeOrder(cartData, total);
-      clearCart();
+      if (user) {
+        clearCart(user.uid);
+      }
     });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-center py-16">
+        <ShoppingCart className="h-24 w-24 text-muted-foreground animate-pulse mb-4" />
+        <h2 className="text-2xl font-semibold mb-2">Loading your cart...</h2>
+      </div>
+    );
+  }
 
   if (cart.length === 0 && !isPending) {
     return (
@@ -62,7 +76,7 @@ export function CartClient() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col">
-              {cart.map((item, index) => (
+              {cart.map((item: CartItem, index: number) => (
                 <>
                   <div key={item.id} className="flex gap-4 py-4">
                     <div className="relative h-24 w-24 rounded-md overflow-hidden">
@@ -168,7 +182,7 @@ export function CartClient() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button className="w-full" onClick={handlePlaceOrder} disabled={isPending}>
+            <Button className="w-full" onClick={handlePlaceOrder} disabled={isPending || !user}>
               {isPending ? 'Processing...' : 'Place Order'}
             </Button>
           </CardFooter>

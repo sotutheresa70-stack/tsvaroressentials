@@ -17,7 +17,7 @@ export type Category = {
 };
 
 export type CartItem = {
-  id: string;
+  id: string; // This is the cart item ID (same as product ID in our Firestore structure)
   product: Product;
   quantity: number;
 };
