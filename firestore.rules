@@ -1,3 +1,4 @@
+
 /**
  * Core Philosophy:
  * This ruleset enforces a two-tiered security model for an e-commerce application.
@@ -12,7 +13,7 @@
  * The data is organized into three main areas:
  * - `/categories/{categoryId}` & `/products/{productId}`: Top-level collections for public catalog data.
  * - `/users/{userId}/...`: A hierarchical structure where all private data for a user is nested under a
- *   document matching their authentication UID. This includes subcollections like `profile`, `carts`, and `orders`.
+ *   document matching their authentication UID. This includes subcollections like `profile`, `cart`, and `orders`.
  * - `/roles_admin/{userId}`: A separate, non-public collection used solely to manage administrator
  *   privileges. The existence of a document for a user in this collection grants them admin rights.
  *
@@ -160,6 +161,17 @@ service cloud.firestore {
         allow update: if isOwner(userId) && documentExists() && request.resource.data.id == resource.data.id;
         allow delete: if isOwner(userId) && documentExists();
       }
+      
+      /**
+       * @description A user's private shopping cart.
+       * @path /users/{userId}/cart/{itemId}
+       * @allow (create) The authenticated user can create and modify their own cart items.
+       * @deny (get) An anonymous user attempts to read a user's cart.
+       * @principle Enforces strict ownership of a user's data tree.
+       */
+      match /cart/{itemId} {
+        allow read, write: if isOwner(userId);
+      }
 
       /**
        * @description A user's private collection of orders.
@@ -181,37 +193,9 @@ service cloud.firestore {
          * @deny (create) Another user attempts to create an order item in this order.
          * @principle Inherits ownership from the parent document path. Validates relational integrity.
          */
-        match /order_items/{orderItemId} {
+        match /items/{itemId} {
           allow get, list: if isOwner(userId);
           allow create: if isOwner(userId) && request.resource.data.orderId == orderId;
-          allow update: if isOwner(userId) && documentExists();
-          allow delete: if isOwner(userId) && documentExists();
-        }
-      }
-
-      /**
-       * @description A user's private shopping cart.
-       * @path /users/{userId}/carts/{cartId}
-       * @allow (create) The authenticated user can create and modify their own cart.
-       * @deny (get) An anonymous user attempts to read a user's cart.
-       * @principle Enforces strict ownership of a user's data tree. Validates relational integrity.
-       */
-      match /carts/{cartId} {
-        allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && isUserIdConsistentOnCreate(userId);
-        allow update: if isOwner(userId) && documentExists() && isUserIdImmutable();
-        allow delete: if isOwner(userId) && documentExists();
-
-        /**
-         * @description The items within a user's private shopping cart.
-         * @path /users/{userId}/carts/{cartId}/cart_items/{cartItemId}
-         * @allow (create) The user who owns the parent cart can add an item to it.
-         * @deny (delete) Another user attempts to delete an item from this user's cart.
-         * @principle Inherits ownership from the parent document path. Validates relational integrity.
-         */
-        match /cart_items/{cartItemId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId) && request.resource.data.cartId == cartId;
           allow update: if isOwner(userId) && documentExists();
           allow delete: if isOwner(userId) && documentExists();
         }
@@ -236,3 +220,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
