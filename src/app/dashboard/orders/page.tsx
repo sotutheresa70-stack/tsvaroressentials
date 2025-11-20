@@ -1,6 +1,6 @@
 'use client';
 
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import {
   collectionGroup,
   query,
@@ -50,20 +50,29 @@ export default function DashboardOrdersPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const ordersQuery = query(
-    collectionGroup(firestore, 'orders'),
-    orderBy('created_at', 'desc')
-  );
+  const ordersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(
+        collectionGroup(firestore, 'orders'),
+        orderBy('created_at', 'desc')
+    );
+  }, [firestore]);
+
   const { data: orders, isLoading: ordersLoading } =
     useCollection<Order>(ordersQuery);
 
-  const usersCollectionRef = collection(firestore, 'users');
+  const usersCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'users');
+  }, [firestore]);
+
   const { data: users, isLoading: usersLoading } =
     useCollection<UserProfile>(usersCollectionRef);
 
   const isLoading = ordersLoading || usersLoading;
 
   const userMap = useMemo(() => {
+    if (!users) return {};
     return users.reduce((acc, user) => {
       acc[user.id] = user;
       return acc;
