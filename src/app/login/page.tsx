@@ -55,6 +55,7 @@ export default function LoginPage() {
   });
 
   useEffect(() => {
+    // If user data has loaded and a user exists, redirect immediately.
     if (!isUserLoading && user) {
       router.push('/dashboard');
     }
@@ -67,7 +68,7 @@ export default function LoginPage() {
         title: 'Success!',
         description: "You've been logged in.",
       });
-      router.push('/dashboard');
+      // The useEffect will handle the redirect upon successful login.
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -78,6 +79,8 @@ export default function LoginPage() {
     }
   }
 
+  // While checking for user auth or if user is found, show a loader.
+  // The useEffect will handle the redirection, so the login form is never shown to a logged-in user.
   if (isUserLoading || user) {
     return (
       <div className="flex items-center justify-center min-h-[calc(100vh-15rem)]">
@@ -86,6 +89,7 @@ export default function LoginPage() {
     );
   }
 
+  // Only render the login form if the user is not loading and is not logged in.
   return (
     <div className="flex items-center justify-center min-h-[calc(100vh-15rem)] py-12">
       <Card className="w-full max-w-md">
@@ -124,7 +128,8 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full">
+              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                 {form.formState.isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Sign In
               </Button>
             </form>
