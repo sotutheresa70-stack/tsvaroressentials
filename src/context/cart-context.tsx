@@ -5,9 +5,8 @@ import { createContext, useContext, useState, ReactNode, useMemo, useEffect, use
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, writeBatch, runTransaction } from 'firebase/firestore';
+import { collection, doc, writeBatch, runTransaction, onSnapshot, query, Unsubscribe } from 'firebase/firestore';
 import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useCollection as useFirestoreCollection } from '@/firebase/firestore/use-collection';
 
 interface CartContextType {
   cart: CartItem[];
@@ -22,51 +21,6 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-function LoggedInCart({ onCartUpdate, onLoadingStateChange }: { onCartUpdate: (cart: CartItem[]) => void, onLoadingStateChange: (loading: boolean) => void }) {
-  const { user } = useUser();
-  const firestore = useFirestore();
-
-  const cartCollectionRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return collection(firestore, 'users', user.uid, 'cart');
-  }, [user, firestore]);
-
-  const { data: firestoreCart, isLoading: isFirestoreCartLoading } = useFirestoreCollection<{product_id: string, quantity: number}>(cartCollectionRef);
-
-  const productsCollectionRef = useMemoFirebase(() => {
-    if (!user || !firestore) return null;
-    return collection(firestore, 'products');
-  }, [user, firestore]);
-  
-  const { data: products, isLoading: isProductLoading } = useFirestoreCollection<Product>(productsCollectionRef);
-
-  useEffect(() => {
-    const isLoading = isFirestoreCartLoading || isProductLoading;
-    onLoadingStateChange(isLoading);
-  }, [isFirestoreCartLoading, isProductLoading, onLoadingStateChange]);
-
-  useEffect(() => {
-    if (isFirestoreCartLoading || isProductLoading || !firestoreCart || !products) {
-      return;
-    }
-    
-    const hydratedCart = firestoreCart.map(item => {
-      const product = products.find(p => p.id === item.product_id);
-      return {
-        id: item.id,
-        product: product!,
-        quantity: item.quantity
-      }
-    }).filter(item => item.product); // Filter out items where product is not found
-
-    onCartUpdate(hydratedCart);
-
-  }, [firestoreCart, products, onCartUpdate, isFirestoreCartLoading, isProductLoading]);
-
-  return null; // This component does not render anything itself
-}
-
-
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartLoading, setCartLoading] = useState(true);
@@ -76,12 +30,59 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const firestore = useFirestore();
 
   useEffect(() => {
-    // If the user logs out, clear the cart immediately.
-    if (!user && !isUserLoading) {
+    setCartLoading(true);
+    if (!user || !firestore) {
+      // If no user, clear the cart and stop loading.
       setCart([]);
       setCartLoading(false);
+      return;
     }
-  }, [user, isUserLoading]);
+
+    // Set up real-time listeners for products and cart items for the logged-in user.
+    const productsRef = collection(firestore, 'products');
+    const cartItemsRef = collection(firestore, 'users', user.uid, 'cart');
+
+    let products: Product[] = [];
+    let cartItems: { id: string, product_id: string, quantity: number }[] = [];
+
+    const unsubscribeProducts = onSnapshot(query(productsRef), (snapshot) => {
+      products = snapshot.docs.map(doc => ({ ...doc.data() as Product, id: doc.id }));
+      hydrateCart();
+    }, (error) => {
+      console.error("Error fetching products:", error);
+      setCartLoading(false);
+    });
+
+    const unsubscribeCart = onSnapshot(query(cartItemsRef), (snapshot) => {
+      cartItems = snapshot.docs.map(doc => ({ ...doc.data() as { product_id: string, quantity: number }, id: doc.id }));
+      hydrateCart();
+    }, (error) => {
+      console.error("Error fetching cart:", error);
+      setCartLoading(false);
+    });
+
+    // This function combines the products and cart items into the final cart state.
+    const hydrateCart = () => {
+      const hydratedCart = cartItems.map(item => {
+        const product = products.find(p => p.id === item.product_id);
+        return {
+          id: item.id,
+          product: product!, // Assume product exists
+          quantity: item.quantity
+        };
+      }).filter(item => item.product); // Filter out items where product might not be found
+
+      setCart(hydratedCart);
+      setCartLoading(false);
+    };
+    
+    // Cleanup function to unsubscribe from listeners on component unmount or user change.
+    return () => {
+      unsubscribeProducts();
+      unsubscribeCart();
+    };
+
+  }, [user, firestore]);
 
   const addToCart = useCallback(async (product: Product, quantity: number) => {
     if (!user || !firestore) {
@@ -166,7 +167,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider value={contextValue}>
-      {user && <LoggedInCart onCartUpdate={setCart} onLoadingStateChange={setCartLoading} />}
       {children}
     </CartContext.Provider>
   );
