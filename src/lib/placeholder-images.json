@@ -1,3 +1,82 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-1",
+      "description": "A calming, nature-inspired lifestyle shot featuring some products.",
+      "imageUrl": "https://images.unsplash.com/photo-1600766808822-483242128ade?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxuYXR1cmUlMjBsaWZlc3R5bGV8ZW58MHx8fHwxNzYzNjQzOTg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "nature lifestyle"
+    },
+    {
+      "id": "product-1",
+      "description": "A high-quality image of the 'Organic Green Tea' product.",
+      "imageUrl": "https://images.unsplash.com/photo-1640953143423-905ba1de471c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx0ZWElMjBwcm9kdWN0fGVufDB8fHx8MTc2MzY0Mzk4Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "tea product"
+    },
+    {
+      "id": "product-2",
+      "description": "A soothing image of 'Lavender Essential Oil'.",
+      "imageUrl": "https://images.unsplash.com/photo-1625414501899-80adb386547d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8bGF2ZW5kZXIlMjBvaWx8ZW58MHx8fHwxNzYzNTc5NTAyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "lavender oil"
+    },
+    {
+      "id": "product-3",
+      "description": "An aesthetic shot of 'Handmade Soap Bar'.",
+      "imageUrl": "https://images.unsplash.com/photo-1661450159193-633134194753?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzb2FwJTIwYmFyfGVufDB8fHx8MTc2MzY0Mzk4NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "soap bar"
+    },
+    {
+      "id": "product-4",
+      "description": "A cozy picture of a 'Scented Soy Candle'.",
+      "imageUrl": "https://images.unsplash.com/photo-1643122966676-29e8597257f7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxzY2VudGVkJTIwY2FuZGxlfGVufDB8fHx8MTc2MzU5NzcwNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "scented candle"
+    },
+    {
+      "id": "product-5",
+      "description": "Image of 'Bamboo Toothbrush Set'.",
+      "imageUrl": "https://images.unsplash.com/photo-1563635707334-5ce91b375ea6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8YmFtYm9vJTIwdG9vdGhicnVzaHxlbnwwfHx8fDE3NjM1Njc1Njl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "bamboo toothbrush"
+    },
+    {
+      "id": "product-6",
+      "description": "Image of 'Reusable Shopping Bag'.",
+      "imageUrl": "https://images.unsplash.com/photo-1663573690125-d326a87a2535?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHx0b3RlJTIwYmFnfGVufDB8fHx8MTc2MzY0Mzk4Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "tote bag"
+    },
+    {
+      "id": "product-7",
+      "description": "Image of 'Herbal Supplement Capsules'.",
+      "imageUrl": "https://images.unsplash.com/photo-1734607402840-902613545974?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxoZXJiYWwlMjBzdXBwbGVtZW50c3xlbnwwfHx8fDE3NjM2NDM5ODV8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "herbal supplements"
+    },
+    {
+      "id": "product-8",
+      "description": "Image of 'Natural Lip Balm'.",
+      "imageUrl": "https://images.unsplash.com/photo-1599305090598-fe179d501227?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxsaXAlMjBiYWxtfGVufDB8fHx8MTc2MzY0Mzk4Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "lip balm"
+    },
+    {
+      "id": "product-9",
+      "description": "Image of 'Organic Cotton Face Towels'.",
+      "imageUrl": "https://images.unsplash.com/photo-1760722974657-f64bce2f9cc5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxjb3R0b24lMjB0b3dlbHN8ZW58MHx8fHwxNzYzNjQzOTg1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cotton towels"
+    },
+    {
+      "id": "product-10",
+      "description": "A bottle of 'Rosewater Facial Toner'.",
+      "imageUrl": "https://images.unsplash.com/photo-1746904821920-ce4bae10e737?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxmYWNpYWwlMjB0b25lcnxlbnwwfHx8fDE3NjM1OTc3MDR8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "facial toner"
+    },
+    {
+      "id": "product-11",
+      "description": "A jar of 'Exfoliating Body Scrub'.",
+      "imageUrl": "https://images.unsplash.com/photo-1667803600004-c8849c657589?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxib2R5JTIwc2NydWJ8ZW58MHx8fHwxNzYzNjQzOTg2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "body scrub"
+    },
+    {
+      "id": "product-12",
+      "description": "A set of 'Stainless Steel Straws'.",
+      "imageUrl": "https://images.unsplash.com/photo-1758889593605-8c84da443e6b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxtZXRhbCUyMHN0cmF3c3xlbnwwfHx8fDE3NjM1Njc1Njl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "metal straws"
+    }
+  ]
 }
