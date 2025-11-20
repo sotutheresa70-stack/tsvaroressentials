@@ -98,6 +98,11 @@
           "type": "string",
           "description": "Unique identifier for the user profile, same as the auth UID."
         },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
         "fullName": {
           "type": "string",
           "description": "The user's full name."
@@ -111,7 +116,7 @@
           "description": "The user's phone number."
         }
       },
-      "required": ["id"]
+      "required": ["id", "email"]
     },
     "Order": {
       "$schema": "http://json-schema.org/draft-07/schema#",
