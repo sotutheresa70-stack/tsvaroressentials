@@ -24,14 +24,26 @@ export type CartItem = {
 
 export type Order = {
   id: string;
-  user_id: string;
-  total_price: number;
+  userId: string;
+  totalPrice: number;
   status: 'pending' | 'processing' | 'shipped' | 'delivered';
-  shipping_address: string;
-  created_at: string;
-  order_items: {
-    product_id: string;
-    quantity: number;
-    price_at_purchase: number;
-  }[];
+  shippingAddress: string;
+  createdAt: string | { seconds: number; nanoseconds: number; }; // Support for Firestore Timestamp
 };
+
+export type OrderItem = {
+    id: string;
+    orderId: string;
+    productId: string;
+    productName: string; // Denormalized for display
+    quantity: number;
+    priceAtPurchase: number;
+}
+
+export type UserProfile = {
+    id: string;
+    email: string;
+    fullName?: string;
+    address?: string;
+    phoneNumber?: string;
+}
