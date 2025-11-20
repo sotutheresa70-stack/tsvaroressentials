@@ -31,7 +31,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, setDoc, collection } from 'firebase/firestore';
 import type { Product, Category } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -62,7 +62,10 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  const categoriesCollectionRef = collection(firestore, 'categories');
+  const categoriesCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'categories');
+  }, [firestore]);
   const { data: categories, isLoading: categoriesLoading } = useCollection<Category>(categoriesCollectionRef);
 
   const form = useForm<ProductFormValues>({
