@@ -59,16 +59,8 @@ export function CartClient() {
     }
 
     startTransition(async () => {
-      const cartData = cart.map((item: CartItem) => ({
-        id: item.id,
-        productId: item.product.id,
-        name: item.product.name,
-        quantity: item.quantity,
-        price: item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price
-      }));
-
       try {
-        await placeOrder(cartData, total, user.uid, shippingAddress);
+        await placeOrder(cart, total, user.uid, shippingAddress);
         // Redirect happens in the server action, cart clearing is also done there.
       } catch (error) {
         console.error("Failed to place order:", error);
@@ -118,13 +110,19 @@ export function CartClient() {
                 <>
                   <div key={item.id} className="flex gap-4 py-4">
                     <div className="relative h-24 w-24 rounded-md overflow-hidden">
-                      <Image
-                        src={item.product.images[0]?.url || ''}
-                        alt={item.product.images[0]?.alt || item.product.name}
-                        fill
-                        className="object-cover"
-                        data-ai-hint={item.product.images[0]?.hint}
-                      />
+                      {item.product.images && item.product.images[0] ? (
+                        <Image
+                          src={item.product.images[0]?.url || ''}
+                          alt={item.product.images[0]?.alt || item.product.name}
+                          fill
+                          className="object-cover"
+                          data-ai-hint={item.product.images[0]?.hint}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-muted flex items-center justify-center">
+                          <span className="text-xs text-muted-foreground">No Image</span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex-grow flex flex-col sm:flex-row justify-between gap-4">
                       <div className="flex-grow">

@@ -6,6 +6,8 @@ import {
   query,
   orderBy,
   collection,
+  doc,
+  updateDoc,
 } from 'firebase/firestore';
 import {
   Table,
@@ -23,10 +25,15 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { useMemo } from 'react';
 import type { Order, UserProfile } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
 
 const statusVariant: {
   [key: string]: 'default' | 'secondary' | 'destructive' | 'outline';
@@ -37,10 +44,12 @@ const statusVariant: {
   pending: 'destructive',
 };
 
+const orderStatuses: Order['status'][] = ['pending', 'processing', 'shipped', 'delivered'];
+
 export default function DashboardOrdersPage() {
   const firestore = useFirestore();
+  const { toast } = useToast();
 
-  // Query for all orders across all users
   const ordersQuery = query(
     collectionGroup(firestore, 'orders'),
     orderBy('createdAt', 'desc')
@@ -48,20 +57,35 @@ export default function DashboardOrdersPage() {
   const { data: orders, isLoading: ordersLoading } =
     useCollection<Order>(ordersQuery);
 
-  // Query for all user profiles to map user ID to email
   const usersCollectionRef = collection(firestore, 'users');
   const { data: users, isLoading: usersLoading } =
     useCollection<UserProfile>(usersCollectionRef);
 
   const isLoading = ordersLoading || usersLoading;
 
-  // Create a map of userId to user email for quick lookup
   const userMap = useMemo(() => {
     return users.reduce((acc, user) => {
       acc[user.id] = user;
       return acc;
     }, {} as { [key: string]: UserProfile });
   }, [users]);
+  
+  const handleStatusUpdate = async (order: Order, newStatus: Order['status']) => {
+    const orderRef = doc(firestore, `users/${order.userId}/orders`, order.id);
+    try {
+      await updateDoc(orderRef, { status: newStatus });
+      toast({
+        title: 'Order Status Updated',
+        description: `Order ${order.id} is now ${newStatus}.`,
+      });
+    } catch (error) {
+       toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: 'Could not update the order status.',
+      });
+    }
+  }
 
   return (
     <div>
@@ -124,7 +148,18 @@ export default function DashboardOrdersPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuItem disabled>View Details</DropdownMenuItem>
-                        <DropdownMenuItem disabled>Update Status</DropdownMenuItem>
+                        <DropdownMenuSub>
+                          <DropdownMenuSubTrigger>Update Status</DropdownMenuSubTrigger>
+                          <DropdownMenuPortal>
+                             <DropdownMenuSubContent>
+                                {orderStatuses.map(status => (
+                                  <DropdownMenuItem key={status} onSelect={() => handleStatusUpdate(order, status)} disabled={order.status === status}>
+                                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                                  </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuSubContent>
+                          </DropdownMenuPortal>
+                        </DropdownMenuSub>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

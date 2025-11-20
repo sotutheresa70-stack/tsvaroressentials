@@ -1,11 +1,12 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { getAuth } from 'firebase/auth';
 import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { getSdks } from '@/firebase'; // Using admin-like SDK access on the server
 import { initializeApp, getApps } from 'firebase/app';
 import { firebaseConfig } from '@/firebase/config';
+import type { CartItem } from '@/lib/types';
+
 
 interface CartItemData {
   id: string;
@@ -15,7 +16,7 @@ interface CartItemData {
   productId: string;
 }
 
-export async function placeOrder(cartItems: CartItemData[], total: number, userId: string, shippingAddress: any) {
+export async function placeOrder(cartItems: CartItem[], total: number, userId: string, shippingAddress: any) {
   if (!userId) {
     throw new Error('User is not authenticated.');
   }
@@ -36,25 +37,25 @@ export async function placeOrder(cartItems: CartItemData[], total: number, userI
     status: 'pending',
     shippingAddress: `${shippingAddress.address}, ${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.zip}`,
     createdAt: serverTimestamp(),
+    id: orderRef.id
   });
 
   // 2. Create order items from cart items
   cartItems.forEach(item => {
     const orderItemRef = doc(collection(firestore, `users/${userId}/orders/${orderRef.id}/items`));
     batch.set(orderItemRef, {
+      id: orderItemRef.id,
       orderId: orderRef.id,
-      productId: item.productId,
+      productId: item.product.id,
       quantity: item.quantity,
-      priceAtPurchase: item.price,
-      productName: item.name // Denormalize for easier display
+      priceAtPurchase: item.product.on_sale && item.product.sale_price ? item.product.sale_price : item.product.price,
+      productName: item.product.name // Denormalize for easier display
     });
   });
 
   // 3. Clear the cart
-  cartItems.forEach(item => {
-    const cartItemRef = doc(firestore, `users/${userId}/cart`, item.id);
-    batch.delete(cartItemRef);
-  });
+  const cartItemRefs = cartItems.map(item => doc(firestore, `users/${userId}/cart`, item.product.id));
+  cartItemRefs.forEach(ref => batch.delete(ref));
   
   // 4. Commit the batch
   await batch.commit();

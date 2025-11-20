@@ -4,16 +4,16 @@ import { createContext, useContext, useState, ReactNode, useMemo, useEffect, use
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, getDoc, writeBatch, runTransaction, DocumentReference, serverTimestamp } from 'firebase/firestore';
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { getProducts } from '@/lib/api';
+import { collection, doc, writeBatch, runTransaction } from 'firebase/firestore';
+import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useCollection as useFirestoreCollection } from '@/firebase/firestore/use-collection';
 
 interface CartContextType {
   cart: CartItem[];
   addToCart: (product: Product, quantity: number) => void;
   removeFromCart: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
-  clearCart: () => void; // No longer needs userId
+  clearCart: () => void;
   isCartOpen: boolean;
   setIsCartOpen: (isOpen: boolean) => void;
   isLoading: boolean;
@@ -34,8 +34,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const { data: firestoreCart, isLoading: isFirestoreCartLoading } = useCollection<{productId: string, quantity: number}>(cartCollectionRef);
   
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isProductLoading, setIsProductLoading] = useState(false);
+  const productsCollectionRef = useMemoFirebase(() => {
+      if (!firestore) return null;
+      return collection(firestore, 'products');
+  }, [firestore]);
+  
+  const { data: products, isLoading: isProductLoading } = useFirestoreCollection<Product>(productsCollectionRef);
 
   const cart = useMemo(() => {
     if (!firestoreCart || !products.length) return [];
@@ -51,16 +55,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   }, [firestoreCart, products]);
   
-  useEffect(() => {
-    async function fetchProducts() {
-      setIsProductLoading(true);
-      const allProducts = await getProducts();
-      setProducts(allProducts);
-      setIsProductLoading(false);
-    }
-    fetchProducts();
-  }, []);
-
   const isLoading = isUserLoading || isFirestoreCartLoading || isProductLoading;
 
   const addToCart = useCallback(async (product: Product, quantity: number) => {

@@ -1,4 +1,5 @@
-import { getProductById } from '@/lib/api';
+'use client';
+
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
@@ -10,28 +11,37 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import type { Product } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export const revalidate = 3600;
-
-export async function generateMetadata({ params }: { params: { id: string } }) {
-  const product = await getProductById(params.id);
-  if (!product) {
-    return { title: 'Product Not Found' };
-  }
-  return {
-    title: product.name,
-    description: product.description,
-  };
-}
-
-export default async function ProductDetailPage({
+export default function ProductDetailPage({
   params,
 }: {
   params: { id: string };
 }) {
-  const product = await getProductById(params.id);
+  const firestore = useFirestore();
+  const productRef = doc(firestore, 'products', params.id);
+  const { data: product, isLoading, error } = useDoc<Product>(productRef);
 
-  if (!product) {
+  if (isLoading) {
+    return (
+       <div className="container mx-auto py-12 md:py-24">
+        <div className="grid md:grid-cols-2 gap-8 lg:gap-16 items-start">
+          <Skeleton className="aspect-square w-full rounded-lg" />
+          <div className="space-y-6">
+            <Skeleton className="h-8 w-2/4" />
+            <Skeleton className="h-12 w-1/3" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-12 w-40" />
+          </div>
+        </div>
+       </div>
+    )
+  }
+
+  if (!product || error) {
     notFound();
   }
 
@@ -40,7 +50,7 @@ export default async function ProductDetailPage({
       <div className="grid md:grid-cols-2 gap-8 lg:gap-16 items-start">
         <Carousel className="w-full">
           <CarouselContent>
-            {product.images.length > 0 ? (
+            {product.images?.length > 0 ? (
               product.images.map((img, index) => (
                 <CarouselItem key={index}>
                   <div className="relative aspect-square w-full">
@@ -63,8 +73,12 @@ export default async function ProductDetailPage({
               </CarouselItem>
             )}
           </CarouselContent>
-          <CarouselPrevious className="left-2" />
-          <CarouselNext className="right-2" />
+           {product.images?.length > 1 && (
+            <>
+                <CarouselPrevious className="left-2" />
+                <CarouselNext className="right-2" />
+            </>
+           )}
         </Carousel>
 
         <div className="space-y-6">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { Product, Category } from '@/lib/types';
 import { ProductCard } from '@/components/product-card';
 import { Input } from '@/components/ui/input';
@@ -13,37 +13,41 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDebounce } from '@/hooks/use-debounce';
-import { getProducts } from '@/lib/api';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 
-interface ProductsClientProps {
-  initialProducts: Product[];
-  categories: Category[];
-}
-
-export function ProductsClient({
-  initialProducts,
-  categories,
-}: ProductsClientProps) {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+export function ProductsClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [isLoading, setIsLoading] = useState(false);
-  
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
-  useEffect(() => {
-    const fetchFilteredProducts = async () => {
-      setIsLoading(true);
-      const filteredProducts = await getProducts({
-        query: debouncedSearchQuery,
-        category: selectedCategory === 'all' ? undefined : selectedCategory,
-      });
-      setProducts(filteredProducts);
-      setIsLoading(false);
-    };
+  const firestore = useFirestore();
 
-    fetchFilteredProducts();
-  }, [debouncedSearchQuery, selectedCategory]);
+  const categoriesCollectionRef = collection(firestore, 'categories');
+  const { data: categories, isLoading: categoriesLoading } = useCollection<Category>(categoriesCollectionRef);
+
+  const productsQuery = useMemo(() => {
+    let q = query(collection(firestore, 'products'), orderBy('name'));
+
+    if (selectedCategory !== 'all') {
+      q = query(q, where('category_id', '==', selectedCategory));
+    }
+    
+    return q;
+  }, [firestore, selectedCategory]);
+
+  const { data: allProducts, isLoading: productsLoading } = useCollection<Product>(productsQuery);
+
+  const filteredProducts = useMemo(() => {
+    if (!debouncedSearchQuery) {
+      return allProducts;
+    }
+    return allProducts.filter(product =>
+      product.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+    );
+  }, [allProducts, debouncedSearchQuery]);
+
+  const isLoading = categoriesLoading || productsLoading;
 
   return (
     <div>
@@ -54,7 +58,7 @@ export function ProductsClient({
           onChange={(e) => setSearchQuery(e.target.value)}
           className="max-w-sm"
         />
-        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+        <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={categoriesLoading}>
           <SelectTrigger className="w-full md:w-[200px]">
             <SelectValue placeholder="Filter by category" />
           </SelectTrigger>
@@ -79,9 +83,9 @@ export function ProductsClient({
             </div>
           ))}
         </div>
-      ) : products.length > 0 ? (
+      ) : filteredProducts.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {products.map((product) => (
+          {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
