@@ -27,7 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useFirestore } from '@/firebase';
-import { doc, setDoc, collection } from 'firebase/firestore';
+import { doc, setDoc, collection, serverTimestamp } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -128,13 +128,11 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
       // Find a suitable placeholder if no image URL is provided.
       const imageUrl = data.image_url || PlaceHolderImages.find(p => p.id === 'product-1')?.imageUrl || '';
       const imageHint = data.image_hint || 'product image';
-
-      await setDoc(productRef, {
-        id: productRef.id,
+      
+      const productData: Omit<Product, 'id'> = {
         name: data.name,
-        description: data.description,
+        description: data.description || '',
         price: data.price,
-        sale_price: data.sale_price,
         on_sale: data.on_sale,
         stock_quantity: data.stock_quantity,
         images: [{ 
@@ -142,6 +140,15 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
             alt: data.image_alt || data.name,
             hint: imageHint
         }],
+      };
+      
+      if (data.on_sale && data.sale_price !== undefined && !isNaN(data.sale_price)) {
+          productData.sale_price = data.sale_price;
+      }
+
+      await setDoc(productRef, {
+        id: productRef.id,
+        ...productData
       }, { merge: true });
 
       toast({
