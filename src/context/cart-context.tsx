@@ -29,63 +29,63 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const firestore = useFirestore();
 
   useEffect(() => {
-    let productsUnsubscribe: Unsubscribe | undefined;
-    let cartItemsUnsubscribe: Unsubscribe | undefined;
+    // This effect manages all data subscriptions for the cart.
+    // It will only run when the user or firestore instance changes.
 
-    // If there's no user or firestore, clear the cart, stop loading, and ensure no listeners are active.
+    // If there is no authenticated user or no Firestore instance, we should not attempt to fetch any data.
+    // We clear the cart, stop loading, and exit.
     if (!user || !firestore) {
       setCart([]);
       setCartLoading(false);
-      if (productsUnsubscribe) productsUnsubscribe();
-      if (cartItemsUnsubscribe) cartItemsUnsubscribe();
       return;
     }
 
+    // Start loading whenever we re-evaluate subscriptions.
     setCartLoading(true);
 
-    const productsRef = collection(firestore, 'products');
-    // Set up the listener for the products collection
-    productsUnsubscribe = onSnapshot(productsRef, (productsSnapshot) => {
+    // This query fetches all products. It's needed to hydrate the cart items with full product details.
+    const productsQuery = query(collection(firestore, 'products'));
+
+    // The first listener is on the products collection.
+    const productsUnsubscribe = onSnapshot(productsQuery, (productsSnapshot) => {
       const productsData = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
       
-      // If a cart items listener already exists, unsubscribe from it before creating a new one
-      if (cartItemsUnsubscribe) {
-        cartItemsUnsubscribe();
-      }
+      // Now that we have the latest product data, we can set up the listener for the user's cart.
+      const cartItemsQuery = query(collection(firestore, 'users', user.uid, 'cart'));
       
-      const cartItemsRef = collection(firestore, 'users', user.uid, 'cart');
-      // Set up the listener for the user's cart items
-      cartItemsUnsubscribe = onSnapshot(cartItemsRef, (cartSnapshot) => {
+      // This is the listener for the user's specific cart items.
+      const cartItemsUnsubscribe = onSnapshot(cartItemsQuery, (cartSnapshot) => {
         const hydratedCart = cartSnapshot.docs.map(itemDoc => {
           const itemData = itemDoc.data();
           const product = productsData.find(p => p.id === itemData.product_id);
+          // Only include items in the cart if the corresponding product still exists.
           return product ? {
             id: itemDoc.id,
             product: product,
             quantity: itemData.quantity
           } : null;
-        }).filter((item): item is CartItem => item !== null);
+        }).filter((item): item is CartItem => item !== null); // Filter out any nulls
         
         setCart(hydratedCart);
-        setCartLoading(false);
+        setCartLoading(false); // Cart is now loaded and hydrated
       }, (error) => {
         console.error("Error fetching cart items:", error);
         setCartLoading(false);
       });
+
+      // When the parent listener (products) is cleaned up, we must also clean up the nested cart listener.
+      return () => cartItemsUnsubscribe();
 
     }, (error) => {
       console.error("Error fetching products for cart:", error);
       setCartLoading(false);
     });
 
-    // Return a cleanup function to unsubscribe from all listeners when the component unmounts or dependencies change
+    // The main cleanup function for the useEffect hook. This is critical.
+    // It runs when the component unmounts or when `user` or `firestore` change.
+    // This ensures that when a user logs out, the product listener is immediately detached.
     return () => {
-      if (productsUnsubscribe) {
-        productsUnsubscribe();
-      }
-      if (cartItemsUnsubscribe) {
-        cartItemsUnsubscribe();
-      }
+      productsUnsubscribe();
     };
 
   }, [user, firestore]);
