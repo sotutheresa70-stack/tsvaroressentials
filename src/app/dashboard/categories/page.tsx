@@ -1,7 +1,7 @@
 'use client';
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { MoreHorizontal, PlusCircle, Loader2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Loader2, Sparkles } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useState } from 'react';
 import { CategoryForm } from './category-form';
@@ -27,10 +27,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useToast } from '@/hooks/use-toast';
+import { DEFAULT_CATEGORIES } from './default-categories';
 
 
 export default function DashboardCategoriesPage() {
   const firestore = useFirestore();
+  const { toast } = useToast();
+
   const categoriesCollectionRef = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'categories');
@@ -51,8 +55,31 @@ export default function DashboardCategoriesPage() {
   }
 
   const handleDelete = async (categoryId: string) => {
+    if (!firestore) return;
     const categoryRef = doc(firestore, 'categories', categoryId);
     await deleteDoc(categoryRef);
+  }
+
+  const handleCreateDefaults = async () => {
+    if (!firestore) return;
+    const batch = writeBatch(firestore);
+    DEFAULT_CATEGORIES.forEach(category => {
+        const categoryRef = doc(firestore, 'categories', category.id);
+        batch.set(categoryRef, category);
+    });
+    try {
+        await batch.commit();
+        toast({
+            title: 'Default Categories Created',
+            description: 'Your default categories have been added successfully.',
+        });
+    } catch (error) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Could not create default categories.',
+        });
+    }
   }
 
   return (
@@ -64,9 +91,16 @@ export default function DashboardCategoriesPage() {
       />
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold font-headline">Categories</h1>
-        <Button onClick={handleAdd}>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Category
-        </Button>
+        <div className="flex gap-2">
+           <Button onClick={handleAdd}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Add Category
+          </Button>
+          {categories.length === 0 && !isLoading && (
+            <Button onClick={handleCreateDefaults} variant="outline">
+              <Sparkles className="mr-2 h-4 w-4" /> Create Defaults
+            </Button>
+          )}
+        </div>
       </div>
       
       <div className="border rounded-lg">
@@ -129,6 +163,11 @@ export default function DashboardCategoriesPage() {
           </Table>
         )}
       </div>
+      {categories.length === 0 && !isLoading && (
+        <div className="text-center p-8 text-muted-foreground bg-muted/50 border rounded-lg mt-4">
+            <p>No categories found. Get started by adding a new category or creating some defaults.</p>
+        </div>
+      )}
     </div>
   );
 }
