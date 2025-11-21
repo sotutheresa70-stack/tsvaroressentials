@@ -22,11 +22,13 @@ export function FirebaseClientProvider({ children }: FirebaseClientProviderProps
 
   useEffect(() => {
     // Initialize Firebase on the client side, once per component mount.
-    setFirebaseServices(initializeFirebase());
+    if (typeof window !== 'undefined') {
+      setFirebaseServices(initializeFirebase());
+    }
   }, []); // Empty dependency array ensures this runs only once on mount
 
   if (!firebaseServices) {
-    // Render nothing or a loading spinner on the server and initial client render.
+    // Render nothing on the server and initial client render, while services are initializing.
     return null;
   }
 
