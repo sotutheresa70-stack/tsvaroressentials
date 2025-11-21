@@ -1,10 +1,11 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Image from 'next/image';
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,7 @@ import { doc, setDoc, collection } from 'firebase/firestore';
 import type { Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Upload } from 'lucide-react';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -38,7 +40,7 @@ const productSchema = z.object({
   sale_price: z.coerce.number().optional(),
   on_sale: z.boolean().default(false),
   stock_quantity: z.coerce.number().int('Stock must be an integer').min(0, 'Stock must be non-negative'),
-  image_url: z.string().url('Must be a valid URL').optional(),
+  image_url: z.string().optional(),
   image_alt: z.string().optional(),
   image_hint: z.string().optional(),
 });
@@ -54,6 +56,7 @@ interface ProductFormProps {
 export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -73,6 +76,7 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
   useEffect(() => {
     if (isOpen) {
       if (product) {
+        const imageUrl = product.images?.[0]?.url || '';
         form.reset({
           name: product.name,
           description: product.description,
@@ -80,10 +84,11 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
           sale_price: product.sale_price,
           on_sale: product.on_sale,
           stock_quantity: product.stock_quantity,
-          image_url: product.images[0]?.url || '',
-          image_alt: product.images[0]?.alt || '',
-          image_hint: product.images[0]?.hint || '',
+          image_url: imageUrl,
+          image_alt: product.images?.[0]?.alt || '',
+          image_hint: product.images?.[0]?.hint || '',
         });
+        setImagePreview(imageUrl);
       } else {
         form.reset({
           name: '',
@@ -96,9 +101,24 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
           image_alt: '',
           image_hint: '',
         });
+        setImagePreview(null);
       }
     }
   }, [product, form, isOpen]);
+  
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const dataUrl = reader.result as string;
+            form.setValue('image_url', dataUrl);
+            setImagePreview(dataUrl);
+        };
+        reader.readAsDataURL(file);
+    }
+  };
+
 
   const onSubmit = async (data: ProductFormValues) => {
     if (!firestore) return;
@@ -234,21 +254,25 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
                   />
             </div>
 
-            <div className="space-y-2 pt-4">
+            <div className="space-y-4 pt-4">
                 <h3 className="text-sm font-medium">Image</h3>
-                 <FormField
-                    control={form.control}
-                    name="image_url"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Image URL</FormLabel>
-                        <FormControl>
-                            <Input placeholder="https://example.com/image.jpg" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
+                 <FormItem>
+                    <FormLabel>Product Image</FormLabel>
+                    <FormControl>
+                        <div className="flex items-center gap-4">
+                            {imagePreview ? (
+                                <Image src={imagePreview} alt="Image preview" width={80} height={80} className="rounded-md object-cover aspect-square" />
+                            ) : (
+                                <div className="w-20 h-20 rounded-md bg-muted flex items-center justify-center">
+                                    <Upload className="h-6 w-6 text-muted-foreground" />
+                                </div>
+                            )}
+                            <Input type="file" accept="image/*" className="flex-1" onChange={handleImageChange} />
+                        </div>
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+
                  <FormField
                     control={form.control}
                     name="image_alt"
