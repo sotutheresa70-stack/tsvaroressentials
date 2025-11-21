@@ -29,21 +29,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const firestore = useFirestore();
 
   useEffect(() => {
-    // If there's no user or firestore, clear the cart, stop loading, and do nothing else.
+    let productsUnsubscribe: Unsubscribe | undefined;
+    let cartItemsUnsubscribe: Unsubscribe | undefined;
+
+    // If there's no user or firestore, clear the cart, stop loading, and ensure no listeners are active.
     if (!user || !firestore) {
       setCart([]);
       setCartLoading(false);
+      if (productsUnsubscribe) productsUnsubscribe();
+      if (cartItemsUnsubscribe) cartItemsUnsubscribe();
       return;
     }
 
     setCartLoading(true);
 
     const productsRef = collection(firestore, 'products');
-    const productsUnsubscribe = onSnapshot(productsRef, (productsSnapshot) => {
+    // Set up the listener for the products collection
+    productsUnsubscribe = onSnapshot(productsRef, (productsSnapshot) => {
       const productsData = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
       
+      // If a cart items listener already exists, unsubscribe from it before creating a new one
+      if (cartItemsUnsubscribe) {
+        cartItemsUnsubscribe();
+      }
+      
       const cartItemsRef = collection(firestore, 'users', user.uid, 'cart');
-      const cartItemsUnsubscribe = onSnapshot(cartItemsRef, (cartSnapshot) => {
+      // Set up the listener for the user's cart items
+      cartItemsUnsubscribe = onSnapshot(cartItemsRef, (cartSnapshot) => {
         const hydratedCart = cartSnapshot.docs.map(itemDoc => {
           const itemData = itemDoc.data();
           const product = productsData.find(p => p.id === itemData.product_id);
@@ -61,15 +73,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setCartLoading(false);
       });
 
-      // Return the cleanup function for the inner cart listener
-      return () => cartItemsUnsubscribe();
     }, (error) => {
       console.error("Error fetching products for cart:", error);
       setCartLoading(false);
     });
 
-    // Return the cleanup function for the outer products listener
-    return () => productsUnsubscribe();
+    // Return a cleanup function to unsubscribe from all listeners when the component unmounts or dependencies change
+    return () => {
+      if (productsUnsubscribe) {
+        productsUnsubscribe();
+      }
+      if (cartItemsUnsubscribe) {
+        cartItemsUnsubscribe();
+      }
+    };
 
   }, [user, firestore]);
 
