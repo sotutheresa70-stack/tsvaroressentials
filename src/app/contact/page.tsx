@@ -56,18 +56,16 @@ export default function ContactPage() {
           <div className="space-y-4 text-lg">
             <div className="flex items-center gap-4">
               <Mail className="h-6 w-6 text-primary" />
-              <span>contact@tsvaroressentials.com</span>
+              <span>SOTUTHERESA70@GMAIL.COM</span>
             </div>
             <div className="flex items-center gap-4">
               <Phone className="h-6 w-6 text-primary" />
-              <span>+1 (234) 567-890</span>
+              <span>08144588638</span>
             </div>
             <div className="flex items-start gap-4">
               <MapPin className="h-6 w-6 text-primary mt-1" />
               <span>
-                123 Wellness Ave,
-                <br />
-                Tranquil City, ST 12345
+                NO 7 OVWIAN MAIN MATERNITY ROAD
               </span>
             </div>
           </div>
