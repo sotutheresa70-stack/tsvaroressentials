@@ -2,62 +2,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if a user is an administrator.
-    function isAdmin() {
-      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
-    }
-    
-    // Helper function to check if the requesting user is the owner of the document.
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Publicly readable collections
-    match /categories/{categoryId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-    }
-
-    match /products/{productId} {
-      allow get, list: if true;
-      allow write: if isAdmin();
-      
-      match /images/{imageId} {
-         allow get, list: if true;
-         allow write: if isAdmin();
-      }
-    }
-    
-    // User-specific collections
-    match /users/{userId} {
-      // Admins can list all users. Users can only access their own document.
-      allow list: if isAdmin();
-      allow get, update: if isOwner(userId);
-      allow create: if request.auth != null;
-
-      // Cart collection is private to the user.
-      match /cart/{cartId} {
-        allow read, write: if isOwner(userId);
-
-        match /items/{itemId} {
-          allow read, write: if isOwner(userId);
-        }
-      }
-      
-      // Orders collection is private to the user.
-      match /orders/{orderId} {
-        allow get, list, create: if isOwner(userId);
-        
-        match /items/{itemId} {
-          allow get, list, create: if isOwner(userId);
-        }
-      }
-    }
-    
-    // Admin roles can only be read and written by other admins.
-    match /roles_admin/{userId} {
-       allow get, list, write: if isAdmin();
+    match /{document=**} {
+      allow read, write: if true;
     }
   }
 }
