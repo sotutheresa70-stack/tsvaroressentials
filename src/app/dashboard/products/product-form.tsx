@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -20,20 +21,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { doc, setDoc, collection } from 'firebase/firestore';
-import type { Product, Category } from '@/lib/types';
+import type { Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
@@ -43,7 +37,6 @@ const productSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be non-negative'),
   sale_price: z.coerce.number().optional(),
   on_sale: z.boolean().default(false),
-  category_id: z.string().min(1, 'Category is required'),
   stock_quantity: z.coerce.number().int('Stock must be an integer').min(0, 'Stock must be non-negative'),
   image_url: z.string().url('Must be a valid URL').optional(),
   image_alt: z.string().optional(),
@@ -61,12 +54,6 @@ interface ProductFormProps {
 export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
-  
-  const categoriesCollectionRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'categories');
-  }, [firestore]);
-  const { data: categories, isLoading: categoriesLoading } = useCollection<Category>(categoriesCollectionRef);
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
@@ -76,7 +63,6 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
       price: 0,
       sale_price: undefined,
       on_sale: false,
-      category_id: '',
       stock_quantity: 0,
       image_url: '',
       image_alt: '',
@@ -93,7 +79,6 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
           price: product.price,
           sale_price: product.sale_price,
           on_sale: product.on_sale,
-          category_id: product.category_id,
           stock_quantity: product.stock_quantity,
           image_url: product.images[0]?.url || '',
           image_alt: product.images[0]?.alt || '',
@@ -106,7 +91,6 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
           price: 0,
           sale_price: undefined,
           on_sale: false,
-          category_id: '',
           stock_quantity: 0,
           image_url: '',
           image_alt: '',
@@ -132,7 +116,6 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
         price: data.price,
         sale_price: data.sale_price,
         on_sale: data.on_sale,
-        category_id: data.category_id,
         stock_quantity: data.stock_quantity,
         images: [{ 
             url: imageUrl, 
@@ -220,30 +203,6 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                  <FormField
-                    control={form.control}
-                    name="category_id"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                            <FormControl>
-                            <SelectTrigger disabled={categoriesLoading}>
-                                <SelectValue placeholder="Select a category" />
-                            </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                            {categories.map(category => (
-                                <SelectItem key={category.id} value={category.id}>
-                                {category.name}
-                                </SelectItem>
-                            ))}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                />
-                 <FormField
                   control={form.control}
                   name="on_sale"
                   render={({ field }) => (
@@ -260,20 +219,20 @@ export function ProductForm({ isOpen, onOpenChange, product }: ProductFormProps)
                     </FormItem>
                   )}
                 />
+                 <FormField
+                    control={form.control}
+                    name="sale_price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Sale Price</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} disabled={!form.watch('on_sale')} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
             </div>
-             <FormField
-                control={form.control}
-                name="sale_price"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Sale Price</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.01" {...field} disabled={!form.watch('on_sale')} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
 
             <div className="space-y-2 pt-4">
                 <h3 className="text-sm font-medium">Image</h3>

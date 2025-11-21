@@ -1,44 +1,26 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
-import type { Product, Category } from '@/lib/types';
+import type { Product } from '@/lib/types';
 import { ProductCard } from '@/components/product-card';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 
 export function ProductsClient() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
   const firestore = useFirestore();
 
-  const categoriesCollectionRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'categories');
-  }, [firestore]);
-  const { data: categories, isLoading: categoriesLoading } = useCollection<Category>(categoriesCollectionRef);
-
   const productsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     let q = query(collection(firestore, 'products'), orderBy('name'));
-
-    if (selectedCategory !== 'all') {
-      q = query(q, where('category_id', '==', selectedCategory));
-    }
-    
     return q;
-  }, [firestore, selectedCategory]);
+  }, [firestore]);
 
   const { data: allProducts, isLoading: productsLoading } = useCollection<Product>(productsQuery);
 
@@ -51,7 +33,7 @@ export function ProductsClient() {
     );
   }, [allProducts, debouncedSearchQuery]);
 
-  const isLoading = categoriesLoading || productsLoading;
+  const isLoading = productsLoading;
 
   return (
     <div>
@@ -62,19 +44,6 @@ export function ProductsClient() {
           onChange={(e) => setSearchQuery(e.target.value)}
           className="max-w-sm"
         />
-        <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={categoriesLoading}>
-          <SelectTrigger className="w-full md:w-[200px]">
-            <SelectValue placeholder="Filter by category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
       
       {isLoading ? (

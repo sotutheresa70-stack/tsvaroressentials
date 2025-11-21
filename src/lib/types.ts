@@ -1,3 +1,4 @@
+
 export type Product = {
   id: string;
   name: string;
@@ -5,7 +6,7 @@ export type Product = {
   price: number;
   sale_price?: number;
   on_sale: boolean;
-  category_id: string;
+  category_id?: string;
   stock_quantity: number;
   images: { url: string; alt: string; hint: string }[];
 };

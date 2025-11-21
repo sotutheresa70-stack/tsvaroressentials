@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Category": {
@@ -60,7 +61,7 @@
           "description": "Number of units of the product currently in stock."
         }
       },
-      "required": ["id", "name", "price", "category_id", "stock_quantity"]
+      "required": ["id", "name", "price", "stock_quantity"]
     },
     "ProductImage": {
       "$schema": "http://json-schema.org/draft-07/schema#",
