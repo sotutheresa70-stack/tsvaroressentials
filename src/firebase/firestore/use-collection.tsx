@@ -69,7 +69,7 @@ export function useCollection<T = any>(
       setData([]);
       setIsLoading(false);
       setError(null);
-      return; // <-- Explicitly return to stop the effect here.
+      return; // <-- DEFINITIVE GUARD: Stop the effect here.
     }
 
     setIsLoading(true);
