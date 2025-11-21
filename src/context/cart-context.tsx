@@ -3,8 +3,8 @@
 import { createContext, useContext, useState, ReactNode, useMemo, useEffect, useCallback } from 'react';
 import type { CartItem, Product } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, doc, writeBatch, runTransaction, onSnapshot, query, Unsubscribe } from 'firebase/firestore';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, doc, writeBatch, runTransaction, onSnapshot, query } from 'firebase/firestore';
 import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface CartContextType {
